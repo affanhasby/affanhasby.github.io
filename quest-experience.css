@@ -1,0 +1,38 @@
+.experience-modal{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:28px;background:#071b2db8;backdrop-filter:blur(10px);overflow:auto;color:#edf1e6}
+.experience-panel{position:relative;width:min(1140px,100%);max-height:calc(100dvh - 56px);overflow:auto;background:#163c3b;border:1px solid #c9ddbb40;border-radius:25px;box-shadow:0 30px 100px #05192388;display:grid;grid-template-columns:1fr .8fr}
+.experience-close{position:absolute;z-index:4;top:15px;right:16px;width:38px;height:38px;border-radius:50%;border:1px solid #abc4ba66;background:#183934;color:#edf1e6;font-size:25px;cursor:pointer}
+.career-copy{padding:44px 36px}.opportunity-badge{font-size:11px;font-weight:700;letter-spacing:.13em;color:#d5efad;display:flex;gap:9px;align-items:center}
+.opportunity-badge>span{width:7px;height:7px;border-radius:50%;background:#bce898;box-shadow:0 0 14px #bce89866}
+.experience-panel h2{font:400 clamp(32px,3.4vw,50px)/1.06 'DM Serif Display',Georgia,serif;letter-spacing:-.035em;margin:19px 0;color:#f6f1dc}
+.career-identity{font-size:13px;font-weight:600;line-height:1.6;color:#d8e6d2}.career-intro{font-size:16px;line-height:1.75;color:#c1d2c9;margin:18px 0}
+.career-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:24px 0;border-top:1px solid #ffffff15;border-bottom:1px solid #ffffff15;margin:24px 0}
+.career-stats b{display:block;font-size:30px;font-weight:600;color:#e5f2c7}.career-stats span{display:block;font-size:12px;line-height:1.5;margin-top:6px;color:#b6cbc2}
+.career-copy h3{font-size:15px;margin-bottom:14px}.career-copy ul{padding-left:19px;color:#c6d6cc;font-size:14px;line-height:1.7}.career-copy li{margin:9px 0}
+.career-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}.experience-primary,.experience-secondary{display:inline-flex;justify-content:center;align-items:center;gap:8px;text-decoration:none;padding:14px 18px;border-radius:11px;font:600 14px Inter,sans-serif;cursor:pointer}
+.experience-primary{background:#d9edaf;color:#1e4538;border:1px solid #d9edaf}.experience-secondary{background:transparent;color:#ecf0dd;border:1px solid #e1e9d244}.experience-primary:hover{background:#f1f6d9}.experience-secondary:hover{background:#ffffff10}
+.career-note{font-size:11px;line-height:1.6;color:#a1bdb1;margin-top:22px}.career-document{background:#0f302f;padding:68px 25px 28px;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center}
+.document-toggle{font:500 13px Inter,sans-serif;color:#ddeccd;border:0;background:transparent;cursor:pointer}.cv-paper{background:#fff;box-shadow:0 20px 50px #051f2359;transform:rotate(1.5deg);width:100%;border-radius:3px;overflow:hidden}.cv-paper img{display:block;width:100%;height:auto;user-select:auto}
+.reading-cv .experience-panel{display:block;width:min(1150px,100%)}.reading-cv .career-copy{display:none}.reading-cv .career-document{padding:64px 28px 28px;justify-content:flex-start}.reading-cv .cv-paper{transform:none;max-width:1000px}
+.celebration-view{background:#081a3538;backdrop-filter:none;align-items:end;padding-bottom:35px}.celebration-view .experience-panel{display:block;max-width:610px;padding:30px;text-align:center;background:#13363cee;overflow:visible}
+.celebration-view .opportunity-badge{justify-content:center}.celebration-view h2{font-size:35px}.celebration-view .career-intro{font-size:15px}.celebration-view .career-actions{justify-content:center}.passport-stamp{width:65px;height:65px;display:grid;place-items:center;border-radius:50%;background:#def0b1;color:#204f44;font-size:39px;margin:-60px auto 24px;box-shadow:0 0 0 8px #d8edac20}
+.passport-counts{display:flex;justify-content:center;gap:44px;margin:16px 0}.passport-counts span{font-size:12px;color:#bed5c9;display:grid;gap:5px}.passport-counts b{font-size:25px;color:#e3efb8}
+.experience-open .mobile-controls,.experience-open .dialog-box,.experience-open .hint-banner{visibility:hidden}.quick-info{font-size:13px;padding:0 14px;width:auto;gap:8px}.quick-info span:first-child{font:700 19px Georgia,serif}
+.time-badge{font-size:12px;gap:7px;min-height:40px}.info-modal .panel{max-width:650px}.info-modal .name{font-size:42px}.info-modal .contact-row .v{max-width:68%;line-height:1.7}.info-cv{margin-top:10px;background:transparent!important;color:#e8efce!important;border:1px solid #d7e4bd55!important}
+@media(max-width:760px){.experience-modal{padding:12px}.experience-panel{max-height:calc(100dvh - 24px);display:block;border-radius:18px}.career-copy{padding:50px 23px 25px}.career-document{padding:20px 28px 30px}.cv-paper{max-width:350px}.reading-cv .cv-paper{max-width:none}.reading-cv .career-document{padding:65px 8px 15px}.career-stats{gap:10px}.career-stats b{font-size:26px}.career-stats span{font-size:11px}.career-actions>*{flex:1}.celebration-view{padding:12px 12px 25px}.celebration-view .experience-panel{padding:27px 20px}.celebration-view h2{font-size:30px}.time-badge{display:none}.quick-info{padding:0 11px}.quick-info span:last-child{display:none}}
+/* Keep the completion card scrollable on short landscape screens. */
+.celebration-view .experience-panel{overflow:auto}
+.passport-stamp{margin:0 auto 18px}
+.experience-panel button:focus-visible,.experience-panel a:focus-visible{outline:3px solid #e8d28c;outline-offset:4px}
+.career-stats{grid-template-columns:repeat(2,1fr)}
+/* Leave the sky visible while the whole district celebrates. */
+.celebration-view{padding-bottom:18px;background:linear-gradient(0deg,#071b2d77,transparent 42%)}
+.celebration-view .experience-panel{max-width:720px;padding:18px 30px;background:#13363ce8}
+.celebration-view .passport-stamp{display:none}
+.celebration-view h2{font-size:29px;margin:10px 0}
+.celebration-view .career-intro{font-size:13px;line-height:1.5;margin:8px 0}
+.celebration-view .passport-counts{gap:22px;margin:9px 0}
+.celebration-view .passport-counts span{display:flex;align-items:center;gap:7px}
+.celebration-view .passport-counts b{font-size:17px}
+.celebration-view .career-actions{margin-top:12px}
+.celebration-view .career-actions>*{padding:10px 15px}
+@media(max-width:760px){.celebration-view .experience-panel{padding:18px}.celebration-view h2{font-size:24px}.celebration-view .career-intro{display:none}.celebration-view .opportunity-badge{font-size:9px}}

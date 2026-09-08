@@ -35,12 +35,6 @@ html, body {
   background: var(--bg);
 }
 
-#game-canvas {
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  background: #6a7650;
-  display: block;
-}
 
 /* ===== HUD ===== */
 .hud-top {
@@ -1033,7 +1027,6 @@ body.is-touch .mobile-controls { display: block; }
 .mobile-controls.force-show { display: block !important; }
 
 @media (max-width: 900px) {
-  #game-canvas { border-radius: 0; }
   .badge.zone { display: none; }
   .quest-log {
     bottom: auto;

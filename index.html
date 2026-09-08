@@ -2,14 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>A Journey in Pixels — Affan Hasby</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="description" content="Explore Affan Hasby's career in an interactive world. Meet the people, discover the stories, and get to know the person behind the quality." />
+<title>Affan’s Career District</title>
 <!-- Favicon: pixel-art bug matching the in-game enemy -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' shape-rendering='crispEdges'><rect width='20' height='20' fill='%23161922'/><ellipse cx='10' cy='11' rx='7' ry='5' fill='%23c97e8a'/><rect x='4' y='9' width='12' height='2' fill='%23a01030'/><rect x='1' y='9' width='2' height='2' fill='%231a1a1a'/><rect x='17' y='9' width='2' height='2' fill='%231a1a1a'/><rect x='1' y='13' width='2' height='2' fill='%231a1a1a'/><rect x='17' y='13' width='2' height='2' fill='%231a1a1a'/><rect x='7' y='8' width='2' height='2' fill='%23fff'/><rect x='11' y='8' width='2' height='2' fill='%23fff'/><rect x='8' y='9' width='1' height='1' fill='%23000'/><rect x='12' y='9' width='1' height='1' fill='%23000'/></svg>" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="quest.css?v=4" />
+<link rel="stylesheet" href="quest.css?v=5" />
+<link rel="stylesheet" href="quest-world.css?v=4" />
 
 <!-- Crisp Chat (hidden by default, opened from Park Signpost CTA) -->
 <style>
@@ -50,16 +52,19 @@
     } catch (e) { /* no-op */ }
   };
 </script>
+<link rel="stylesheet" href="quest-experience.css?v=3" />
 </head>
 <body>
 
 <!-- Title -->
 <div id="title-screen" class="title-screen">
+  <div class="world-brand"><span class="brand-symbol">a.</span><span>AFFAN HASBY<span class="brand-sub">THE INTERACTIVE PORTFOLIO</span></span></div>
   <div class="title-stage">
+    <div class="world-eyebrow"><span></span> A SMALL WORLD, FULL OF STORIES</div>
     <div class="title-3d-wrap" id="title-3d-wrap">
       <div class="title-3d">
-        <div class="title-3d-line line-1" data-text="A JOURNEY">A JOURNEY</div>
-        <div class="title-3d-line line-2" data-text="IN PIXELS">IN PIXELS</div>
+        <div class="title-3d-line line-1" data-text="AFFAN’S">Affan’s</div>
+        <div class="title-3d-line line-2" data-text="CAREER DISTRICT">career district.</div>
         <div class="title-splash" id="title-splash">Catch them all!</div>
       </div>
     </div>
@@ -77,6 +82,7 @@
   </div>
 
   <div class="title-version" id="title-version">v1.0</div>
+  <div class="world-caption"><span class="world-caption-dot"></span> AFFAN'S WORLD <span>THE BUSINESS DISTRICT</span></div>
 </div>
 
 <!-- How to Play modal -->
@@ -99,7 +105,7 @@
         </div>
         <div class="howto-item">
           <div class="howto-icon">★</div>
-          <div class="howto-item-text" id="howto-quest">Selesaikan 5 misi tersembunyi sambil eksplorasi peta.</div>
+          <div class="howto-item-text" id="howto-quest">Selesaikan 6 misi tersembunyi sambil eksplorasi peta.</div>
         </div>
       </div>
     </div>
@@ -108,9 +114,9 @@
       <div class="howto-section-title" id="howto-section-tips">TIPS</div>
       <div class="howto-tips" id="howto-tips">
         <p>● Ngobrol dengan setiap NPC untuk tau cerita karir Affan.</p>
-        <p>● Kumpulkan <b>orb kuning</b> di sepanjang jalan untuk fakta tersembunyi.</p>
-        <p>● Tangkap bug merah yang berkeliaran sebelum mereka lolos.</p>
-        <p>● Baca papan petunjuk di tengah taman untuk profil lengkap.</p>
+        <p>● Ngobrol dengan orang yang punya <b>balon percakapan</b> untuk mendengar fun fact.</p>
+        <p>● Bantu robot kurir yang bermasalah di jalur plaza.</p>
+        <p>● Kunjungi kios informasi di plaza untuk profil lengkap.</p>
       </div>
     </div>
 
@@ -119,22 +125,31 @@
 </div>
 
 <!-- Game -->
-<div id="game-root">
-  <canvas id="game-canvas"></canvas>
+<div id="game-root"></div>
+
+<!-- Shown only when WebGL2 is unavailable or the GPU context is lost. -->
+<div id="world-unavailable" class="world-unavailable" style="display:none">
+  <div class="wu-panel">
+    <div class="wu-icon">▲</div>
+    <div class="wu-title"></div>
+    <div class="wu-text"></div>
+  </div>
 </div>
 
 <!-- HUD top -->
 <div class="hud-top">
   <div class="hud-cluster">
-    <div class="badge"><span class="dot"></span>A JOURNEY IN PIXELS</div>
-    <div class="badge zone"><span class="label" id="zone-label">ZONE</span><span id="zone-name">Park</span></div>
+    <div class="badge"><span class="dot"></span>AFFAN'S WORLD</div>
+    <div class="badge zone"><span class="label" id="zone-label">ZONE</span><span id="zone-name">Business District</span></div>
   </div>
   <div class="hud-cluster">
+    <button class="icon-btn quick-info" onclick="QuestGame.openInfoModal()" aria-label="About Affan"><span>i</span><span>About Affan</span></button>
+    <div class="badge time-badge" id="time-badge" aria-live="off">DAY</div>
     <div class="lang-toggle">
       <button data-lang-btn="id" onclick="QuestGame.setLanguage('id')">ID</button>
       <button data-lang-btn="en" class="active" onclick="QuestGame.setLanguage('en')">EN</button>
     </div>
-    <button class="icon-btn" id="btn-mute" onclick="QuestGame.toggleMute()" title="Mute"><span class="mute-icon"></span></button>
+    <button class="icon-btn music-button" id="btn-mute" onclick="QuestGame.toggleMute()" title="Enable music" aria-label="Enable music" aria-pressed="false"><span class="mute-icon" aria-hidden="true"></span><span class="audio-label">Enable music</span></button>
   </div>
 </div>
 
@@ -202,14 +217,15 @@
 <div id="info-modal" class="info-modal" style="display:none">
   <div class="panel">
     <button class="close" onclick="QuestGame.closeInfoModal()">[ESC]</button>
-    <div class="label" id="info-label">▸ Park Signpost</div>
+    <div class="label" id="info-label">▸ District Information Kiosk</div>
     <div class="name">Affan Hasby</div>
     <div class="role">Sr. Software Quality Assurance · Jakarta, Indonesia</div>
     <div class="summary" id="info-summary"></div>
     <div class="contact-row"><span class="k" id="contact-email">Email</span><span class="v" id="contact-email-value">—</span></div>
     <div class="contact-row"><span class="k" id="contact-linkedin">LinkedIn</span><span class="v" id="contact-linkedin-value">—</span></div>
     <div class="contact-row"><span class="k" id="contact-origin">Origin</span><span class="v">Boyolali, Jawa Tengah</span></div>
-    <div class="contact-row"><span class="k" id="contact-edu">Education</span><span class="v">MBA · S1 Informatika · Telkom U</span></div>
+    <div class="contact-row"><span class="k" id="contact-edu">Education</span><span class="v" id="education-value">Master of Business Administration · Bachelor of Computer Science · Telkom University</span></div>
+    <button type="button" class="cta info-cv" id="info-cv" onclick="QuestGame.openCV()">View CV & opportunities</button>
     <button type="button" class="cta" id="info-cta" onclick="window.openCrispChat()">CONTACT AFFAN</button>
   </div>
 </div>
@@ -236,9 +252,20 @@
   <button class="action-btn" id="action-btn">E</button>
 </div>
 
-<script src="quest-i18n.js?v=4"></script>
-<script src="quest-audio.js?v=4"></script>
-<script src="quest-stockbit-minigame.js?v=4"></script>
-<script src="quest-game.js?v=4"></script>
+<script src="quest-i18n.js?v=9"></script>
+<script src="quest-audio.js?v=12"></script>
+<script src="quest-stockbit-minigame.js?v=5"></script>
+<script src="quest-city.js?v=5"></script>
+<script src="quest-experience.js?v=5"></script>
+<script src="quest-game.js?v=11"></script>
+<!-- Classic bundle also works when this page is opened directly via file://. -->
+<script src="quest-world.bundle.js?v=6"></script>
 </body>
 </html>
+
+
+
+
+
+
+
