@@ -13,7 +13,7 @@ function material(color) {
 }
 
 function createWorld(data) {
-  const { MAP, T, BUILDINGS, NPCS, FACT_PEOPLE, SIGNPOST, PORTAL, BUG_CAGE, particles } = data;
+  const { MAP, T, BUILDINGS, NPCS, FACT_PEOPLE, SIGNPOST, PORTAL, BUG_CAGE, DEFECTS = [], defectState, particles } = data;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.shadowMap.enabled = true;
@@ -334,13 +334,14 @@ function createWorld(data) {
     box(x,1.5,z,.09,3,.09,'#526269');
     const bulb=box(x,3,z,.4,.18,.4,'#fff1b4');
     bulb.material=new THREE.MeshStandardMaterial({color:'#fff2bd',emissive:'#ffd08a',emissiveIntensity:1});
-    const light=new THREE.PointLight('#ffdaa2',5,7,2);light.position.set(x,2.8,z);scene.add(light);nightLamps.push({bulb,light});
+    const light=new THREE.PointLight('#ffdaa2',5,7,2);light.position.set(x,2.8,z);scene.add(light);nightLamps.push({bulb,light,x,z});
   }
   const finale=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1),new THREE.MeshBasicMaterial({transparent:true,opacity:.95,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,toneMapped:false}),2400);
   finale.name='district-fireworks';finale.renderOrder=5;
   finale.count=0;finale.frustumCulled=false;scene.add(finale);
   const finaleTransform=new THREE.Object3D(), finaleColor=new THREE.Color();
   let lastMinute=-1;
+  let currentDaylight=1;
   const portal = mesh(new THREE.TorusGeometry(0.64, 0.15, 6, 20), '#b1eab9', PORTAL.x + 0.5, 0.94, PORTAL.y + 0.5);
   const portalLight = mesh(new THREE.CircleGeometry(0.52, 32), '#5cbca0', PORTAL.x + 0.5, 0.94, PORTAL.y + 0.51);
   portalLight.material = new THREE.MeshBasicMaterial({ color: '#a2efbb', transparent: true, opacity: 0.6, side: THREE.DoubleSide });
@@ -350,6 +351,146 @@ function createWorld(data) {
   box(BUG_CAGE.x+0.4,0.55,BUG_CAGE.y-0.5,1.6,1.1,0.2,'#476a70');
   for(let i=0;i<3;i++) box(BUG_CAGE.x-0.1+i*0.5,0.8,BUG_CAGE.y-0.38,0.25,0.11,0.025,'#b7e2a3');
   label('Service Hub','ROBOT SUPPORT',BUG_CAGE.x+0.4,2,BUG_CAGE.y,3.2);
+
+  // Exploratory-testing defects: deliberate glitches a visitor can find and report.
+  function canvasTexture(width,height,draw,pixelated=false) {
+    const c=document.createElement('canvas');c.width=width;c.height=height;
+    draw(c.getContext('2d'),width,height);
+    const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
+    if(pixelated){texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;}
+    return texture;
+  }
+  function screenPlane(texture,w,h,x,y,z) {
+    const object=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texture,toneMapped:false}));
+    object.position.set(x,y,z);scene.add(object);return object;
+  }
+  const reportedTexture=canvasTexture(128,128,(cx)=>{
+    cx.fillStyle='#bce898';cx.beginPath();cx.arc(64,64,54,0,Math.PI*2);cx.fill();
+    cx.strokeStyle='#1e4538';cx.lineWidth=14;cx.lineCap='round';cx.lineJoin='round';
+    cx.beginPath();cx.moveTo(38,66);cx.lineTo(56,84);cx.lineTo(91,45);cx.stroke();
+  });
+  // Each defect has a broken look and a repaired look. After a report a technician
+  // walks over, works under a countdown, then the repaired look replaces the glitch.
+  function textPlane(w,h,x,y,z,cw,ch,draw) {
+    const c=document.createElement('canvas');c.width=cw;c.height=ch;
+    const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
+    const redraw=(...args)=>{const cx=c.getContext('2d');cx.clearRect(0,0,cw,ch);draw(cx,cw,ch,...args);texture.needsUpdate=true;};
+    redraw();
+    const object=screenPlane(texture,w,h,x,y,z);object.userData.redraw=redraw;return object;
+  }
+  function technician() {
+    const model=person('#f08a3c',false,true);
+    rock(0,1.34,0,0.32,'#ffd066',model.userData.body);
+    box(0,0.68,0.18,0.5,0.12,0.04,'#edf2bb',model.userData.body);
+    const tool=new THREE.Group();tool.position.set(0.4,0.8,0.15);model.userData.body.add(tool);
+    box(0,0.16,0,0.06,0.42,0.06,'#71838a',tool);
+    box(0,0.38,0,0.22,0.09,0.09,'#9aa8ad',tool);
+    model.userData.tool=tool;model.visible=false;return model;
+  }
+  function countdownSprite() {
+    const c=document.createElement('canvas');c.width=320;c.height=104;
+    const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
+    sprite.scale.set(2.9,.94,1);sprite.renderOrder=5;sprite.visible=false;scene.add(sprite);
+    let shown='';
+    sprite.userData.set=(text)=>{
+      if(text===shown)return;shown=text;
+      const cx=c.getContext('2d');cx.clearRect(0,0,320,104);
+      cx.fillStyle='#173c39';cx.beginPath();cx.roundRect(4,4,312,96,24);cx.fill();
+      cx.strokeStyle='#e8d28c';cx.lineWidth=4;cx.stroke();
+      cx.textAlign='center';cx.fillStyle='#e8d28c';cx.font='700 23px Inter, sans-serif';cx.fillText('🔧 FIXING',160,40);
+      cx.fillStyle='#ffffff';cx.font='700 38px "JetBrains Mono", monospace';cx.fillText(text,160,84);
+      texture.needsUpdate=true;
+    };
+    return sprite;
+  }
+  const defectViews=[];
+  let faultyLamp=null;
+  for(const defect of DEFECTS) {
+    const {x,y:z}=defect;let markerHeight=2.4;
+    const broken=[],fixed=[];let onFixedFrame=null;
+    if(defect.id==='typo') {
+      // Wayfinding sign with a transposed letter.
+      box(x,1.2,z,.12,2.4,.12,'#526269');
+      box(x,2.4,z-.04,3.5,1.1,.08,'#173c39');
+      const sign=(text)=>(cx,w,h)=>{
+        cx.fillStyle='#173c39';cx.fillRect(0,0,w,h);
+        cx.fillStyle='#ffffff';cx.font='700 76px Inter, sans-serif';cx.textAlign='center';cx.textBaseline='middle';
+        cx.fillText(text,w/2,h/2+3);
+      };
+      broken.push(textPlane(3.4,1.04,x,2.4,z+.005,768,240,sign('Infromation Centre →')));
+      fixed.push(textPlane(3.4,1.04,x,2.4,z+.006,768,240,sign('Information Centre →')));
+      markerHeight=3.4;
+    } else if(defect.id==='clock') {
+      // Street clock whose time parsing received undefined; repaired, it shows local time.
+      box(x,1.3,z,.14,2.6,.14,'#526269');
+      box(x,3,z,2.1,.9,.32,'#26434d');
+      const face=(color)=>(cx,w,h,text='NaN:NaN')=>{
+        cx.fillStyle='#111a1d';cx.fillRect(0,0,w,h);
+        cx.fillStyle=color;cx.font='700 92px "JetBrains Mono", monospace';cx.textAlign='center';cx.textBaseline='middle';
+        cx.fillText(text,w/2,h/2+4);
+      };
+      broken.push(textPlane(1.92,.72,x,3,z+.165,384,144,face('#ff5a4a')));
+      const good=textPlane(1.92,.72,x,3,z+.166,384,144,face('#9ff0b8'));fixed.push(good);
+      let shownMinute='';
+      onFixedFrame=()=>{
+        const d=new Date(),text=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+        if(text!==shownMinute){shownMinute=text;good.userData.redraw(text);}
+      };
+      markerHeight=4;
+    } else if(defect.id==='lamp') {
+      // Reuse the nearest street lamp: it flickers and ignores daylight until repaired.
+      faultyLamp=nightLamps.reduce((best,lamp)=>!best||Math.hypot(lamp.x-x,lamp.z-z)<Math.hypot(best.x-x,best.z-z)?lamp:best,null);
+      if(faultyLamp) {
+        const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:canvasTexture(128,128,(cx)=>{
+          const g=cx.createRadialGradient(64,64,4,64,64,62);g.addColorStop(0,'#fff6cfff');g.addColorStop(.35,'#ffd27a99');g.addColorStop(1,'#ffd27a00');
+          cx.fillStyle=g;cx.fillRect(0,0,128,128);
+        }),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
+        halo.scale.set(2.2,2.2,1);halo.position.set(faultyLamp.x,3,faultyLamp.z);scene.add(halo);faultyLamp.halo=halo;
+      }
+      markerHeight=4.1;
+    } else if(defect.id==='texture') {
+      // Crate rendered with the classic "missing texture" checkerboard; repaired, it is wood.
+      const checker=canvasTexture(64,64,(cx)=>{
+        for(let i=0;i<8;i++)for(let j=0;j<8;j++){cx.fillStyle=(i+j)%2?'#000000':'#ff00dc';cx.fillRect(i*8,j*8,8,8);}
+      },true);
+      const wood=canvasTexture(64,64,(cx)=>{
+        cx.fillStyle='#b8925f';cx.fillRect(0,0,64,64);
+        cx.fillStyle='#9c7646';for(const y of [0,21,42])cx.fillRect(0,y,64,3);
+        cx.fillStyle='#86643b';cx.fillRect(0,0,4,64);cx.fillRect(60,0,4,64);
+      },true);
+      for(const [map,list,basic] of [[checker,broken,true],[wood,fixed,false]]) {
+        const crate=new THREE.Mesh(cube,basic?new THREE.MeshBasicMaterial({map,toneMapped:false}):new THREE.MeshStandardMaterial({map,roughness:.9,flatShading:true}));
+        crate.position.set(x,.5,z);crate.rotation.y=.35;crate.castShadow=true;crate.receiveShadow=true;scene.add(crate);list.push(crate);
+      }
+      markerHeight=1.7;
+    } else if(defect.id==='atm') {
+      // ATM that only returns a server error; repaired, it greets customers.
+      box(x,1,z,1.05,2,.6,'#3a4f57');
+      box(x,1.98,z+.02,1.08,.12,.64,'#c9962a');
+      box(x,.88,z+.33,.66,.09,.14,'#22343a');
+      box(x,.66,z+.32,.46,.18,.03,'#d9dccf');
+      broken.push(textPlane(.84,.56,x,1.4,z+.305,256,170,(cx,w,h)=>{
+        cx.fillStyle='#1d4ed8';cx.fillRect(0,0,w,h);
+        cx.fillStyle='#ffffff';cx.textAlign='center';
+        cx.font='800 72px Inter, sans-serif';cx.fillText('500',w/2,86);
+        cx.font='600 22px Inter, sans-serif';cx.fillText('Internal Server Error',w/2,130);
+      }));
+      fixed.push(textPlane(.84,.56,x,1.4,z+.306,256,170,(cx,w,h)=>{
+        cx.fillStyle='#0f5f4a';cx.fillRect(0,0,w,h);
+        cx.fillStyle='#ffffff';cx.textAlign='center';
+        cx.font='800 44px Inter, sans-serif';cx.fillText('WELCOME',w/2,80);
+        cx.font='600 22px Inter, sans-serif';cx.fillText('Insert your card',w/2,124);
+      }));
+      markerHeight=2.6;
+    }
+    const marker=new THREE.Sprite(new THREE.SpriteMaterial({map:reportedTexture,transparent:true,depthTest:false}));
+    marker.scale.set(.6,.6,1);marker.position.set(x,markerHeight,z);marker.visible=false;marker.renderOrder=4;scene.add(marker);
+    const countdown=countdownSprite();countdown.position.set(x,markerHeight+.55,z);
+    const tech=technician();
+    fixed.forEach(object=>{object.visible=false;});
+    defectViews.push({id:defect.id,x,z,marker,countdown,tech,broken,fixed,onFixedFrame,isLamp:defect.id==='lamp'});
+  }
 
   function speechTexture(text,color) {
     const c=document.createElement('canvas'); c.width=128;c.height=128;
@@ -473,7 +614,7 @@ function createWorld(data) {
     const title = game.state === 'title' || game.state === 'celebration';
     const clock=new Date(), minute=clock.getHours()*60+clock.getMinutes();
     if(minute!==lastMinute){
-      lastMinute=minute;const {daylight,phase}=city.getTimeOfDay(clock);
+      lastMinute=minute;const {daylight,phase}=city.getTimeOfDay(clock);currentDaylight=daylight;
       ambient.intensity=.85+daylight*1.55;sun.intensity=.45+daylight*2.95;
       sun.color.set(daylight<.9?'#b8ccff':'#fff1cb');
       scene.background.set('#101e38').lerp(new THREE.Color('#638b99'),daylight);scene.fog.color.copy(scene.background);
@@ -592,6 +733,43 @@ function createWorld(data) {
       } else {
         object.position.set(b.px / 32 + 0.3, 0.035 + Math.abs(Math.sin(time * 10)) * 0.035, b.py / 32 + 0.4);
         object.rotation.y = Math.atan2(b.targetTx - b.px / 32, b.targetTy - b.py / 32);
+      }
+    }
+    for(const view of defectViews) {
+      const state=defectState?defectState(view.id):{status:'open',remaining:0,elapsed:0};
+      const repaired=state.status==='fixed', fixing=state.status==='fixing';
+      view.broken.forEach(object=>{object.visible=!repaired;});
+      view.fixed.forEach(object=>{object.visible=repaired;});
+      if(repaired && view.onFixedFrame) view.onFixedFrame();
+      if(view.isLamp && faultyLamp) {
+        if(repaired) {
+          faultyLamp.bulb.material.emissiveIntensity=1-currentDaylight;faultyLamp.light.intensity=(1-currentDaylight)*8;
+          if(faultyLamp.halo) faultyLamp.halo.visible=false;
+        } else {
+          // Irregular flicker at every hour of the day; steady (but still on) with reduced motion.
+          const wave=Math.sin(now/1000*23)+Math.sin(now/1000*7.3)+Math.sin(now/1000*1.7);
+          const on=reducedMotion||wave>-.5;
+          faultyLamp.bulb.material.emissiveIntensity=on?2.6:.04;
+          faultyLamp.light.intensity=on?7:0;
+          if(faultyLamp.halo) faultyLamp.halo.visible=on;
+        }
+      }
+      view.marker.visible=!title && repaired;
+      view.countdown.visible=!title && fixing;
+      view.tech.visible=fixing;
+      if(fixing) {
+        const seconds=Math.ceil(state.remaining/1000);
+        view.countdown.userData.set(Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));
+        // Walk in from the side for the first 2.5 seconds, then work facing the defect.
+        const walk=Math.min(1,state.elapsed/2500), eased=walk*walk*(3-2*walk);
+        const workX=view.x+.95, workZ=view.z+.7, startX=view.x+4.5, startZ=view.z+2.2;
+        view.tech.position.set(THREE.MathUtils.lerp(startX,workX,eased),.06,THREE.MathUtils.lerp(startZ,workZ,eased));
+        const body=view.tech.userData.body, walking=walk<1;
+        body.rotation.y=walking?Math.atan2(workX-startX,workZ-startZ):-Math.PI*.75;
+        const step=walking&&!reducedMotion?Math.sin(time*12)*.5:0;
+        view.tech.userData.leftLeg.rotation.x=step;view.tech.userData.rightLeg.rotation.x=-step;
+        const swing=walking||reducedMotion?0:-.9+Math.sin(time*6)*.8;
+        view.tech.userData.tool.rotation.x=swing;view.tech.userData.arms[1].rotation.x=swing;
       }
     }
     clouds.forEach((c, i) => { c.object.position.x = c.x + Math.sin(time * 0.13 + i) * 1.2; });

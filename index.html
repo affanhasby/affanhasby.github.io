@@ -5,12 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="description" content="Explore Affan Hasby's career in an interactive world. Meet the people, discover the stories, and get to know the person behind the quality." />
 <title>Affan’s Career District</title>
+<!-- Link preview (LinkedIn, WhatsApp, X, Slack) -->
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://affanhasby.github.io/" />
+<meta property="og:title" content="Affan’s Career District — Affan Hasby" />
+<meta property="og:description" content="Explore Affan Hasby's career in an interactive world. Meet the people, discover the stories, and get to know the person behind the quality." />
+<meta property="og:image" content="https://affanhasby.github.io/assets/og-image.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Title screen of Affan’s Career District, a 3D city of career buildings" />
+<meta name="twitter:card" content="summary_large_image" />
 <!-- Favicon: pixel-art bug matching the in-game enemy -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' shape-rendering='crispEdges'><rect width='20' height='20' fill='%23161922'/><ellipse cx='10' cy='11' rx='7' ry='5' fill='%23c97e8a'/><rect x='4' y='9' width='12' height='2' fill='%23a01030'/><rect x='1' y='9' width='2' height='2' fill='%231a1a1a'/><rect x='17' y='9' width='2' height='2' fill='%231a1a1a'/><rect x='1' y='13' width='2' height='2' fill='%231a1a1a'/><rect x='17' y='13' width='2' height='2' fill='%231a1a1a'/><rect x='7' y='8' width='2' height='2' fill='%23fff'/><rect x='11' y='8' width='2' height='2' fill='%23fff'/><rect x='8' y='9' width='1' height='1' fill='%23000'/><rect x='12' y='9' width='1' height='1' fill='%23000'/></svg>" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="quest.css?v=5" />
+<link rel="stylesheet" href="quest.css?v=6" />
 <link rel="stylesheet" href="quest-world.css?v=4" />
 
 <!-- Crisp Chat (hidden by default, opened from Park Signpost CTA) -->
@@ -52,7 +62,7 @@
     } catch (e) { /* no-op */ }
   };
 </script>
-<link rel="stylesheet" href="quest-experience.css?v=3" />
+<link rel="stylesheet" href="quest-experience.css?v=5" />
 </head>
 <body>
 
@@ -236,10 +246,19 @@
   (function () {
     const emailUser = 'hasbyaffan';
     const emailDomain = 'gmail.com';
-    const emailEl = document.getElementById('contact-email-value');
-    if (emailEl) emailEl.textContent = emailUser + '@' + emailDomain;
-    const liEl = document.getElementById('contact-linkedin-value');
-    if (liEl) liEl.textContent = 'linkedin.com/in/affanhasby';
+    const makeLink = (el, href, text, external) => {
+      if (!el) return;
+      const a = document.createElement('a');
+      a.href = href;
+      a.textContent = text;
+      a.className = 'contact-link';
+      if (external) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      el.replaceChildren(a);
+    };
+    const email = emailUser + '@' + emailDomain;
+    makeLink(document.getElementById('contact-email-value'), 'mailto:' + email, email, false);
+    makeLink(document.getElementById('contact-linkedin-value'),
+      'https://www.linkedin.com/in/affanhasby', 'linkedin.com/in/affanhasby', true);
   })();
 </script>
 
@@ -252,14 +271,14 @@
   <button class="action-btn" id="action-btn">E</button>
 </div>
 
-<script src="quest-i18n.js?v=9"></script>
+<script src="quest-i18n.js?v=11"></script>
 <script src="quest-audio.js?v=12"></script>
 <script src="quest-stockbit-minigame.js?v=5"></script>
 <script src="quest-city.js?v=5"></script>
-<script src="quest-experience.js?v=5"></script>
-<script src="quest-game.js?v=11"></script>
+<script src="quest-experience.js?v=7"></script>
+<script src="quest-game.js?v=15"></script>
 <!-- Classic bundle also works when this page is opened directly via file://. -->
-<script src="quest-world.bundle.js?v=6"></script>
+<script src="quest-world.bundle.js?v=10"></script>
 </body>
 </html>
 

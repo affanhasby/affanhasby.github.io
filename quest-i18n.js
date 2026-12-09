@@ -35,7 +35,10 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     "q4": "Kunjungi pusat informasi Affan",
     "q5": "Temukan portal kembali ke menu",
     "q6": "Dengarkan cerita dari 3 orang di jalan",
-    "q7": "Temukan peluang baru dan lihat CV Affan"
+    "q7": "Temukan peluang baru dan lihat CV Affan",
+    "sideLabel": "SIDE QUEST",
+    "defects": "Exploratory testing: temukan bug tersembunyi",
+    "fixed": "{n} diperbaiki"
   },
   "hints": {
     "label": "PETUNJUK",
@@ -52,7 +55,8 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     "talk": "Bicara",
     "read": "Baca",
     "catch": "Perbaiki",
-    "enter": "Masuk"
+    "enter": "Masuk",
+    "report": "Laporkan bug"
   },
   "facts": {
     "f1": {
@@ -206,7 +210,84 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     "tip2": "Ngobrol dengan orang yang punya <b>balon percakapan</b>. Selesaikan dialog untuk membuka fun fact.",
     "tip3": "Bantu <b>robot kurir yang bermasalah</b> di plaza. Lampunya berubah hijau setelah diperbaiki.",
     "tip4": "Baca profil di kios informasi. Gunakan zebra cross untuk menyeberang jalan.",
+    "tip5": "Psst… ada <b>5 bug tersembunyi</b> di kota ini. Bisa temukan dan laporkan semuanya?",
     "cta": "Mulai Petualangan"
+  },
+  "defects": {
+    "labels": {
+      "steps": "Langkah reproduksi",
+      "expected": "Seharusnya",
+      "actual": "Kenyataannya",
+      "reported": "REPORTED",
+      "progress": "{n}/{total} bug ditemukan",
+      "continue": "Lanjut testing",
+      "fixing": "Teknisi sedang menuju lokasi. Bug ini akan diperbaiki dalam 5 menit.",
+      "fixedToast": "{key} sudah diperbaiki",
+      "severity": {
+        "trivial": "Trivial",
+        "minor": "Minor",
+        "major": "Major",
+        "critical": "Critical"
+      }
+    },
+    "done": {
+      "title": "Senior QA",
+      "desc": "Kelima bug tersembunyi sudah dilaporkan. Insting tester sejati!"
+    },
+    "allFixed": {
+      "title": "Zero Bugs",
+      "desc": "Semua bug sudah diperbaiki. Siap rilis!"
+    },
+    "typo": {
+      "title": "Typo di papan petunjuk plaza",
+      "steps": [
+        "Pergi ke papan petunjuk di sisi barat plaza.",
+        "Baca tulisannya."
+      ],
+      "expected": "Tertulis \"Information Centre\".",
+      "actual": "Tertulis \"Infromation Centre\". Huruf r dan o tertukar.",
+      "fixed": "Papan sekarang bertuliskan \"Information Centre\"."
+    },
+    "clock": {
+      "title": "Jam jalan menampilkan NaN:NaN",
+      "steps": [
+        "Pergi ke jam jalan dekat Telkom Indonesia.",
+        "Lihat layarnya."
+      ],
+      "expected": "Jam menampilkan waktu saat ini.",
+      "actual": "Jam menampilkan NaN:NaN. Sepertinya data waktunya undefined.",
+      "fixed": "Jam jalan kembali menampilkan waktu yang benar."
+    },
+    "lamp": {
+      "title": "Lampu jalan berkedip dan menyala di siang hari",
+      "steps": [
+        "Datang ke kawasan ini pada siang hari.",
+        "Lihat lampu jalan di sebelah timur Telkom Indonesia."
+      ],
+      "expected": "Lampu mati saat siang dan menyala stabil saat malam.",
+      "actual": "Lampu berkedip tidak teratur di jam berapa pun.",
+      "fixed": "Lampu jalan kembali normal: mati saat siang, stabil saat malam."
+    },
+    "texture": {
+      "title": "Tekstur peti tidak termuat",
+      "steps": [
+        "Pergi ke trotoar di sebelah timur MEDIARūMU.",
+        "Lihat peti di sana."
+      ],
+      "expected": "Peti tampil dengan tekstur kayu.",
+      "actual": "Peti tampil kotak-kotak magenta dan hitam: teksturnya gagal dimuat.",
+      "fixed": "Peti kembali tampil dengan tekstur kayu."
+    },
+    "atm": {
+      "title": "ATM menampilkan 500 Internal Server Error",
+      "steps": [
+        "Pergi ke ATM di sebelah KB Bukopin.",
+        "Coba tarik tunai."
+      ],
+      "expected": "ATM mengeluarkan uang.",
+      "actual": "Layar menampilkan 500 Internal Server Error. Uang tidak keluar. Sedih.",
+      "fixed": "ATM kembali normal dan siap dipakai."
+    }
   },
   "minigame": {
     "title": "🐛 BUG HUNT",
@@ -261,7 +342,10 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     "q4": "Visit Affan’s information centre",
     "q5": "Find the portal back to the menu",
     "q6": "Hear stories from 3 people on the street",
-    "q7": "Discover the next chapter and view Affan’s CV"
+    "q7": "Discover the next chapter and view Affan’s CV",
+    "sideLabel": "SIDE QUEST",
+    "defects": "Exploratory testing: find hidden bugs",
+    "fixed": "{n} fixed"
   },
   "hints": {
     "label": "HINT",
@@ -278,7 +362,8 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     "talk": "Talk",
     "read": "Read",
     "catch": "Repair",
-    "enter": "Enter"
+    "enter": "Enter",
+    "report": "Report bug"
   },
   "facts": {
     "f1": {
@@ -432,7 +517,84 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     "tip2": "Talk to people with <b>speech bubbles</b>. Finish their conversations to discover fun facts.",
     "tip3": "Help <b>malfunctioning delivery robots</b> in the plaza. Their lights turn green after repair.",
     "tip4": "Visit the information kiosk for the full profile. Use the crosswalks to cross the streets.",
+    "tip5": "Psst… there are <b>5 hidden bugs</b> in this city. Can you find and report them all?",
     "cta": "Start Adventure"
+  },
+  "defects": {
+    "labels": {
+      "steps": "Steps to reproduce",
+      "expected": "Expected",
+      "actual": "Actual",
+      "reported": "REPORTED",
+      "progress": "{n}/{total} bugs found",
+      "continue": "Keep testing",
+      "fixing": "A technician is on the way. This bug will be fixed in 5 minutes.",
+      "fixedToast": "{key} fixed",
+      "severity": {
+        "trivial": "Trivial",
+        "minor": "Minor",
+        "major": "Major",
+        "critical": "Critical"
+      }
+    },
+    "done": {
+      "title": "Senior QA",
+      "desc": "All 5 hidden bugs reported. Spoken like a true tester!"
+    },
+    "allFixed": {
+      "title": "Zero Bugs",
+      "desc": "Every bug is fixed. Ready to ship!"
+    },
+    "typo": {
+      "title": "Typo on the plaza signpost",
+      "steps": [
+        "Walk to the signpost on the west side of the plaza.",
+        "Read the sign."
+      ],
+      "expected": "The sign reads \"Information Centre\".",
+      "actual": "The sign reads \"Infromation Centre\". The r and o are swapped.",
+      "fixed": "The sign now reads \"Information Centre\"."
+    },
+    "clock": {
+      "title": "Street clock shows NaN:NaN",
+      "steps": [
+        "Walk to the street clock near Telkom Indonesia.",
+        "Look at the display."
+      ],
+      "expected": "The clock shows the current time.",
+      "actual": "The clock shows NaN:NaN. The time value looks undefined.",
+      "fixed": "The street clock shows the correct time again."
+    },
+    "lamp": {
+      "title": "Street lamp flickers and stays on in daylight",
+      "steps": [
+        "Visit the district during the day.",
+        "Look at the street lamp east of Telkom Indonesia."
+      ],
+      "expected": "The lamp is off by day and steady at night.",
+      "actual": "The lamp flickers irregularly at every hour.",
+      "fixed": "The street lamp is back to normal: off by day, steady at night."
+    },
+    "texture": {
+      "title": "Crate texture failed to load",
+      "steps": [
+        "Walk to the pavement east of MEDIARūMU.",
+        "Look at the crate."
+      ],
+      "expected": "The crate renders with its wood texture.",
+      "actual": "The crate renders as a magenta-and-black checkerboard: its texture failed to load.",
+      "fixed": "The crate renders with its wood texture again."
+    },
+    "atm": {
+      "title": "ATM returns 500 Internal Server Error",
+      "steps": [
+        "Walk to the ATM beside KB Bukopin.",
+        "Try to withdraw cash."
+      ],
+      "expected": "The ATM dispenses cash.",
+      "actual": "The screen shows 500 Internal Server Error. No cash. Very sad.",
+      "fixed": "The ATM is back online and ready to use."
+    }
   },
   "minigame": {
     "title": "🐛 BUG HUNT",
