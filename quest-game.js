@@ -118,6 +118,18 @@ const SIGNPOST = { x: 28, y: 18 };
 const PORTAL = { x: 4, y: 33 };
 const CONSTRUCTION = { x: 49, y: 9 };
 
+// Exploratory-testing side quest: deliberate defects hidden around the district.
+// Positions are tile coordinates; the 3D world draws each glitch at the same spot.
+const DEFECTS = [
+  { id: 'typo',    key: 'BUG-101', severity: 'trivial',  x: 16.5, y: 24.5 },
+  { id: 'clock',   key: 'BUG-102', severity: 'major',    x: 27.5, y: 9.6 },
+  { id: 'lamp',    key: 'BUG-103', severity: 'minor',    x: 36,   y: 10.5 },
+  { id: 'texture', key: 'BUG-104', severity: 'major',    x: 45.5, y: 31.8 },
+  { id: 'atm',     key: 'BUG-105', severity: 'critical', x: 8.6,  y: 32.6 }
+];
+// After a report, a technician repairs the defect in real time.
+const DEFECT_FIX_MS = 5 * 60 * 1000;
+
 // ===== STATE =====
 const game = {
   state: 'title',
@@ -129,6 +141,9 @@ const game = {
   dialog: null,
   near: null,
   metNpcs: new Set(),
+  defectsFound: new Map(),     // defect id → time it was reported (Date.now())
+  defectsAnnounced: new Set(),  // fixes already shown as a toast
+  lastFixToast: 0,
   factsCollected: 0,
   portalTime: 0,
   joystick: { active: false, dx: 0, dy: 0 },
@@ -278,6 +293,8 @@ function update(dt) {
     }, 600);
   }
 
+  announceFixes();
+
   // Check all quests done
   if (game.quests.every(q => q.done) && !game.celebrationSeen) {
     finishJourney(); return;
@@ -299,6 +316,13 @@ function update(dt) {
     const distance = Math.hypot(person.x * TILE - game.player.x, person.z * TILE - game.player.y);
     if (distance < 48 && distance < bd2) {
       bd2 = distance; game.near = { type: 'fact-person', target: person, label: I('dialog.talk') };
+    }
+  }
+  for (const defect of DEFECTS) {
+    if (game.defectsFound.has(defect.id)) continue;
+    const distance = Math.hypot(defect.x * TILE - (game.player.x + 10), defect.y * TILE - (game.player.y + 19));
+    if (distance < 58 && distance < bd2) {
+      bd2 = distance; game.near = { type: 'defect', target: defect, label: I('dialog.report') };
     }
   }
   const sd = Math.hypot(SIGNPOST.x * TILE - game.player.x, SIGNPOST.y * TILE - game.player.y);
@@ -359,12 +383,22 @@ function showHintBanner(questId) {
   el.querySelector('#hint-text').innerHTML = data;
   // On mobile, alternate with quest-log so they don't overlap
   const isMobile = window.matchMedia('(max-width: 900px)').matches;
+  el.style.top = '';
   if (isMobile) {
     const ql = document.querySelector('.quest-log');
     if (ql && !ql.classList.contains('minimized')) {
       ql.classList.add('minimized');
       ql.classList.remove('attention');
     }
+    // Sit the hint below the minimized quest button instead of covering it.
+    // The quest log animates its size for 0.3s, so measure again once it settles.
+    const placeBelowQuestLog = () => {
+      if (!ql) return;
+      const qlBottom = ql.getBoundingClientRect().bottom;
+      if (qlBottom > 0) el.style.top = Math.round(qlBottom + 8) + 'px';
+    };
+    placeBelowQuestLog();
+    setTimeout(placeBelowQuestLog, 350);
   }
   el.classList.add('show');
   clearTimeout(window._hintTO);
@@ -426,6 +460,56 @@ function interact() {
     if (q3 && !q3.done) { q3.done = true; if (window.GameAudio) window.GameAudio.questUpdate(); }
   } else if (t.type === 'sign') openInfoModal();
   else if (t.type === 'portal') returnToTitle();
+  else if (t.type === 'defect') reportDefect(t.target);
+}
+
+function defectState(id) {
+  const reportedAt = game.defectsFound.get(id);
+  if (reportedAt === undefined) return { status: 'open', remaining: DEFECT_FIX_MS, elapsed: 0 };
+  const elapsed = Date.now() - reportedAt;
+  if (elapsed >= DEFECT_FIX_MS) return { status: 'fixed', remaining: 0, elapsed };
+  return { status: 'fixing', remaining: DEFECT_FIX_MS - elapsed, elapsed };
+}
+
+// One toast at a time, so fixes finishing together are each seen.
+function announceFixes() {
+  if (Date.now() - game.lastFixToast < 4500) return;
+  for (const defect of DEFECTS) {
+    if (game.defectsAnnounced.has(defect.id) || defectState(defect.id).status !== 'fixed') continue;
+    game.defectsAnnounced.add(defect.id);
+    game.lastFixToast = Date.now();
+    showAchievement('fixed-' + defect.id, I('defects.labels.fixedToast').replace('{key}', defect.key), I(`defects.${defect.id}.fixed`));
+    return;
+  }
+  if (game.defectsAnnounced.size === DEFECTS.length) showAchievement('zero-bugs', I('defects.allFixed.title'), I('defects.allFixed.desc'));
+}
+
+function reportDefect(defect) {
+  if (game.defectsFound.has(defect.id)) return;
+  game.defectsFound.set(defect.id, Date.now());
+  game.near = null;
+  resetAllInput();
+  game.state = 'report';
+  if (window.GameAudio) window.GameAudio.questUpdate();
+  const copy = I(`defects.${defect.id}`);
+  const labels = I('defects.labels');
+  const found = game.defectsFound.size;
+  window.QuestExperience.report({
+    key: defect.key,
+    severity: defect.severity,
+    severityLabel: labels.severity[defect.severity],
+    title: copy.title,
+    steps: copy.steps,
+    expected: copy.expected,
+    actual: copy.actual,
+    labels,
+    note: labels.fixing,
+    progress: labels.progress.replace('{n}', found).replace('{total}', DEFECTS.length)
+  }, () => {
+    game.state = 'playing';
+    resetAllInput();
+    if (found === DEFECTS.length) showAchievement('senior-qa', I('defects.done.title'), I('defects.done.desc'));
+  });
 }
 
 function startFactDialog(person) {
@@ -686,7 +770,10 @@ function updateUI() {
     else if (t.type === 'bug') { wx = t.target.px + 10; wy = t.target.py; }
     else if (t.type === 'sign') { wx = SIGNPOST.x * TILE + 16; wy = SIGNPOST.y * TILE - 4; }
     else if (t.type === 'portal') { wx = PORTAL.x * TILE + 16; wy = PORTAL.y * TILE - 8; }
-    const projected = window.QuestWorld3D?.project(wx, wy);
+    // Defect prompts sit at ground level in front of the glitch so they never cover it.
+    let wh;
+    if (t.type === 'defect') { wx = t.target.x * TILE; wy = t.target.y * TILE + 22; wh = 0; }
+    const projected = window.QuestWorld3D?.project(wx, wy, wh);
     if (projected) {
       promptEl.style.display = 'block';
       promptEl.style.left = projected.x + 'px';
@@ -706,7 +793,13 @@ function updateUI() {
     if (q.target) txt += ` (${q.count}/${q.target})`;
     let cls = q.done ? 'done' : (q === activeQ ? 'active' : 'locked');
     return `<div class="quest ${cls}"><span class="check">${q.done ? '✓' : (q === activeQ ? '▸' : '○')}</span>${txt}</div>`;
-  }).join('');
+  }).join('') + (() => {
+    const found = game.defectsFound.size, allFound = found === DEFECTS.length;
+    const fixed = DEFECTS.filter(d => defectState(d.id).status === 'fixed').length;
+    const fixedNote = found ? ` · ${I('quests.fixed').replace('{n}', fixed)}` : '';
+    return `<div class="quest-side-label">${I('quests.sideLabel')}</div>` +
+      `<div class="quest side ${allFound ? 'done' : ''}"><span class="check">${allFound ? '✓' : '◇'}</span>${I('quests.defects')} (${found}/${DEFECTS.length})${fixedNote}</div>`;
+  })();
   if (ql.dataset.rendered !== questHTML) {
     ql.innerHTML = questHTML;
     ql.dataset.rendered = questHTML;
@@ -778,7 +871,7 @@ function renderTitleScreen() {
   setHTML('howto-quest', t('howto.quest'));
   const tipsEl = document.getElementById('howto-tips');
   if (tipsEl) {
-    tipsEl.innerHTML = ['tip1','tip2','tip3','tip4']
+    tipsEl.innerHTML = ['tip1','tip2','tip3','tip4','tip5']
       .map(k => `<p>● ${t('howto.' + k)}</p>`).join('');
   }
   set('howto-cta', t('howto.cta'));
@@ -861,7 +954,7 @@ window.addEventListener('keydown', e => {
     clearMovementKeys();
     return;
   }
-  if (game.state==='cv' || game.state==='celebration') return;
+  if (game.state==='cv' || game.state==='celebration' || game.state==='report') return;
   const k = e.key.toLowerCase();
   keyTime.set(k, Date.now());
   const howto = document.getElementById('howto-modal');
@@ -1074,7 +1167,7 @@ function setupActionBtn() {
 }
 
 window.QuestGame = { openCV: () => openCareer(false), openInfoModal, startGame, closeInfoModal, setLanguage, toggleMute, toggleQuestLog, openHowToPlay, closeHowToPlay };
-window.QuestWorldData = () => ({ MAP, T, BUILDINGS, NPCS, FACT_PEOPLE, SIGNPOST, PORTAL, CONSTRUCTION, BUG_CAGE, particles });
+window.QuestWorldData = () => ({ MAP, T, BUILDINGS, NPCS, FACT_PEOPLE, SIGNPOST, PORTAL, CONSTRUCTION, BUG_CAGE, DEFECTS, defectState, particles });
 
 document.addEventListener('DOMContentLoaded', () => {
   // Detect real touch device — only then show mobile controls.

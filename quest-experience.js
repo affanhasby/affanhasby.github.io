@@ -53,6 +53,26 @@
     el.querySelector('.final-continue').addEventListener('click',()=>close());
     el.querySelector('.final-cv').addEventListener('click',()=>{close();onCV();});
   }
+  // Bug ticket for the exploratory-testing side quest. All copy arrives translated.
+  function report(bug,callback){
+    const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[ch]);
+    const l=bug.labels;
+    const el=shell('bug-report-view',bug.title,`
+      <div class="bug-ticket">
+        <div class="bug-ticket-head"><span class="bug-key">${esc(bug.key)}</span><span class="bug-sev sev-${esc(bug.severity)}">${esc(bug.severityLabel)}</span></div>
+        <h2 id="experience-title">${esc(bug.title)}</h2>
+        <div class="bug-field"><h3>${esc(l.steps)}</h3><ol>${bug.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol></div>
+        <div class="bug-compare">
+          <div class="bug-field"><h3>${esc(l.expected)}</h3><p>${esc(bug.expected)}</p></div>
+          <div class="bug-field actual"><h3>${esc(l.actual)}</h3><p>${esc(bug.actual)}</p></div>
+        </div>
+        ${bug.note?`<p class="bug-note">🔧 ${esc(bug.note)}</p>`:''}
+        <div class="bug-footer"><span class="bug-stamp">${esc(l.reported)}</span><span class="bug-progress">${esc(bug.progress)}</span></div>
+        <div class="career-actions"><button class="experience-primary bug-continue">${esc(l.continue)}</button></div>
+      </div>`,callback);
+    el.querySelector('.bug-continue').addEventListener('click',()=>close());
+    el.querySelector('.bug-continue').focus();
+  }
   document.addEventListener('keydown',event=>{
     if(!active)return;
     if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();close();return;}
@@ -61,5 +81,5 @@
     if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
     else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
   });
-  window.QuestExperience={openCV,celebrate,close};
+  window.QuestExperience={openCV,celebrate,report,close};
 })();

@@ -769,6 +769,16 @@ html, body {
   font-size: 10px;
 }
 .quest-log .quest.done .check { color: rgba(197,225,165,0.4); }
+.quest-log .quest-side-label {
+  margin: 8px 0 2px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(225, 233, 210, 0.15);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: rgba(197, 225, 165, 0.7);
+}
+.quest-log .quest.side .check { color: #e8d28c; }
 
 /* ===== Fact toast ===== */
 .fact-toast {
@@ -933,6 +943,15 @@ html, body {
 .info-modal .contact-row:last-child { border-bottom: none; }
 .info-modal .contact-row .k { color: var(--text-muted); }
 .info-modal .contact-row .v { color: var(--text); font-weight: 500; }
+.info-modal .contact-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(197, 225, 165, 0.45);
+  text-underline-offset: 3px;
+}
+.info-modal .contact-link:hover,
+.info-modal .contact-link:focus-visible { text-decoration-color: currentColor; }
+.info-modal .contact-link::after { content: " ↗"; font-size: 0.85em; opacity: 0.7; }
 
 .info-modal .cta {
   display: block;
