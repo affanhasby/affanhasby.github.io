@@ -2,16 +2,16 @@
 (function () {
   let active=null, onClose=null, previousFocus=null;
   const copy={
-    en:{open:'OPEN TO OPPORTUNITIES',title:'Let’s build the next chapter.',intro:'Affan Hasby · Software Quality Assurance & Product Professional',
-      body:'I connect product priorities, engineering execution, and quality. My background combines hands-on testing, QA leadership, product management, and an MBA.',
+    en:{open:'OPEN TO OPPORTUNITIES',title:'Let’s build the next chapter.',intro:'Affan Hasby · QA Lead · Senior QA Engineer · Fintech',
+      body:'I help stock trading apps ship safely. I lead QA teams, own release decisions, and build test automation from scratch. A Computer Science background and an MBA help me connect quality with what the business needs.',
       coverage:'test coverage',mba:'MBA · GPA 4.00/4.00',
-      proof:'Experience that connects the dots',items:['Led QA delivery across Android, iOS, Web and Desktop at Stockbit.','Owned quality from requirement review to release validation and production monitoring.','Coordinated digital banking initiatives and business–technology stakeholders at KB Bukopin.','Supported prioritization, market research and user research at CXO – CT Corp.'],
+      proof:'Experience that connects the dots',items:['Building the QA function, a 6-member team, and web and Android automation from scratch as QA Lead at a financial company.','Led a 7-member QA team at Stockbit through weekly releases and owned every go/no-go call, with ~89% DDP.','Automated ~90% of API contracts in Ruby and ran load tests and OTP brute-force testing.','Coordinated digital banking initiatives at KB Bukopin and supported product research at CXO – CT Corp.'],resume:'1-minute resume',
       download:'Download CV · PDF',contact:'Let’s talk',preview:'Read the full CV',back:'Back to highlights',close:'Back to the district',
       finish:'DISTRICT EXPLORER',finishTitle:'Every great product starts with people.',finishBody:'You’ve explored the experience, met the people, and helped bring this district to life. Thank you for getting to know Affan. The next chapter could be one we build together.',missions:'missions completed',stories:'stories discovered',continue:'Keep exploring',cv:'View Affan’s CV'},
-    id:{open:'TERBUKA UNTUK PELUANG KARIER',title:'Siap berkarya bersama tim Anda.',intro:'Affan Hasby · Software Quality Assurance & Product Professional',
-      body:'Saya berfokus pada product quality dan user needs. Pengalaman sebagai Software Quality Assurance, Product Manager, dan IT Project Manager, didukung pendidikan MBA, membekali saya dengan pemahaman teknis dan bisnis untuk bekerja bersama tim dalam mengembangkan produk yang andal.',
+    id:{open:'TERBUKA UNTUK PELUANG KARIER',title:'Siap berkarya bersama tim Anda.',intro:'Affan Hasby · QA Lead · Senior QA Engineer · Fintech',
+      body:'Saya membantu aplikasi trading saham rilis dengan aman. Saya memimpin tim QA, memegang release decision, dan membangun test automation dari nol. Latar Computer Science dan MBA membantu saya menghubungkan kualitas dengan kebutuhan bisnis.',
       coverage:'test coverage',mba:'MBA · IPK 4,00/4,00',
-      proof:'Pengalaman yang bisa saya bawa ke tim Anda',items:['Memimpin tim Software Quality Assurance di Stockbit untuk platform Android, iOS, Web, dan Desktop.','Menangani end-to-end QA, mulai dari requirement review dan test planning hingga release validation dan production monitoring.','Mengoordinasikan project digital banking di KB Bukopin bersama stakeholder bisnis dan tim Engineering.','Mendukung product prioritization melalui market research dan user research di CXO – CT Corp.'],
+      proof:'Pengalaman yang bisa saya bawa ke tim Anda',items:['Membangun QA function, tim 6 orang, serta automation web dan Android dari nol sebagai QA Lead di sebuah perusahaan keuangan.','Memimpin 7 orang tim QA di Stockbit dengan weekly release dan memegang setiap keputusan go/no-go, dengan DDP sekitar 89%.','Automation ~90% API contract dengan Ruby, serta load test dan brute-force testing pada OTP.','Mengoordinasikan project digital banking di KB Bukopin dan mendukung riset produk di CXO – CT Corp.'],resume:'Resume (English)',
       download:'Unduh CV · PDF',contact:'Mari berdiskusi',preview:'Baca CV lengkap',back:'Kembali ke ringkasan',close:'Kembali ke kawasan',
       finish:'SEMUA MISI SELESAI',finishTitle:'Satu kawasan ikut merayakan!',finishBody:'Terima kasih sudah mengenal Affan lebih dekat. Nikmati perayaannya, atau lanjut jalan-jalan!',missions:'misi selesai',stories:'cerita ditemukan',continue:'Lanjut menjelajah',cv:'Lihat CV Affan'}
   };
@@ -36,8 +36,8 @@
       <div class="career-copy"><div class="opportunity-badge"><span></span>${c.open}</div>
       <h2 id="experience-title">${c.title}</h2><p class="career-identity">${c.intro}</p><p class="career-intro">${c.body}</p>
       <h3>${c.proof}</h3><ul>${c.items.map(item=>`<li>${item}</li>`).join('')}</ul>
-      <div class="career-actions"><a class="experience-primary" href="assets/Affan-Hasby-CV.pdf" download="Muhhamad_Affan_Hasby_CV.pdf">↓ ${c.download}</a><button class="experience-secondary career-contact">${c.contact} ↗</button></div>
-      <p class="career-note">Stockbit · KB Bukopin · CXO – CT Corp · Telkom University</p></div>
+      <div class="career-actions"><a class="experience-primary" href="assets/Affan-Hasby-CV.pdf" download="Muhhamad_Affan_Hasby_CV.pdf">↓ ${c.download}</a><a class="experience-secondary" href="resume.html">${c.resume} ↗</a><button class="experience-secondary career-contact">${c.contact} ↗</button></div>
+      <p class="career-note">Financial company · Stockbit · KB Bukopin · CXO – CT Corp · Telkom University</p></div>
       <div class="career-document"><button class="document-toggle">${c.preview} ↗</button><div class="cv-paper"><img src="assets/Affan-Hasby-CV.png" alt="Affan Hasby — Curriculum Vitae" width="1273" height="1800"></div></div>`,callback);
     el.querySelector('.document-toggle').addEventListener('click',()=>{
       const reading=el.classList.toggle('reading-cv');el.querySelector('.document-toggle').textContent=reading?c.back:c.preview;
