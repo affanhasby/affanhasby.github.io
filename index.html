@@ -27,6 +27,7 @@
 <style>
   /* Make sure Crisp chat sits ABOVE the info modal on all devices */
   #crisp-chatbox, .crisp-client { z-index: 9999999 !important; }
+  html.chat-open, html.chat-open body { background: #121212 !important; overflow: hidden; }
 </style>
 <script type="text/javascript">
   window.$crisp = [];
@@ -38,6 +39,20 @@
   window.$crisp.push(["on", "chat:closed", function () {
     window.$crisp.push(["do", "chat:hide"]);
   }]);
+  // On phones Crisp opens full screen, but iOS Safari draws the page behind its
+  // see-through toolbars. Match the page to the chat while it is open.
+  (function () {
+    var meta;
+    function chatBackdrop(open) {
+      if (open && !window.matchMedia("(max-width: 640px)").matches) return;
+      document.documentElement.classList.toggle("chat-open", open);
+      if (open && !meta) { meta = document.createElement("meta"); meta.name = "theme-color"; meta.content = "#121212"; document.head.appendChild(meta); }
+      if (!open && meta) { meta.remove(); meta = null; }
+    }
+    window.$crisp.push(["on", "chat:opened", function () { chatBackdrop(true); }]);
+    // Crisp keeps one handler per event, so this one also re-hides the launcher.
+    window.$crisp.push(["on", "chat:closed", function () { chatBackdrop(false); window.$crisp.push(["do", "chat:hide"]); }]);
+  })();
   (function () {
     var d = document;
     var s = d.createElement("script");
