@@ -750,6 +750,7 @@ function renderTitleScreen() {
   set('greeter-resume-label', t('greeter.resume'));
   set('greeter-resume-sub', t('greeter.resumeSub'));
   set('greeter-howto', t('greeter.howto'));
+  reserveGreeterSpace();
   placeGreeterBubble();
   set('title-version', t('title.version'));
 
@@ -1042,6 +1043,24 @@ function titleTextRects() {
 // Places the bubble next to the guide without ever covering the title: above
 // the head, else left or right of it. If no spot is free (short screens), the
 // title fades out while the guide is talking.
+// On phones the bubble sits above the guide. Measure it (even before it shows)
+// and tell the 3D world where the guide's hair and feet must land.
+function reserveGreeterSpace() {
+  const bubble = document.getElementById('greeter-bubble');
+  if (!bubble || !window.QuestWorld3D?.setGreeterFrame) return;
+  if (innerWidth / innerHeight >= 0.9) { window.QuestWorld3D.setGreeterFrame(null); return; }
+  const wasHidden = bubble.hidden;
+  if (wasHidden) { bubble.style.visibility = 'hidden'; bubble.hidden = false; }
+  const h = bubble.offsetHeight;
+  if (wasHidden) { bubble.hidden = true; bubble.style.visibility = ''; }
+  const header = [...document.querySelectorAll('#title-screen .world-brand, #title-screen .title-lang')]
+    .map(el => el.getBoundingClientRect().bottom).filter(Number.isFinite);
+  const top = Math.max(76, ...header.map(b => b + 16));
+  const caption = document.querySelector('#title-screen .world-caption')?.getBoundingClientRect();
+  const floor = caption && caption.top > innerHeight / 2 ? caption.top - 14 : innerHeight - 40;
+  window.QuestWorld3D.setGreeterFrame({ headY: top + h + 22, feetY: floor });
+}
+
 function placeGreeterBubble() {
   const bubble = document.getElementById('greeter-bubble');
   const screen = document.getElementById('title-screen');
@@ -1084,7 +1103,9 @@ function showGreeter() {
   requestAnimationFrame(() => bubble.classList.add('show'));
   typeGreeterText();
   if (window.GameAudio) window.GameAudio.dialogOpen?.();
-  if (document.activeElement === document.body) document.getElementById('greeter-play')?.focus({ preventScroll: true });
+  // Keyboard users land on the first choice; touch screens would only see a stray focus ring.
+  const touch = window.matchMedia?.('(pointer: coarse)').matches;
+  if (!touch && document.activeElement === document.body) document.getElementById('greeter-play')?.focus({ preventScroll: true });
 }
 
 // Types the greeting like the in-game dialog, then reveals the choices.
@@ -1209,7 +1230,9 @@ document.addEventListener('DOMContentLoaded', () => {
   else renderTitleScreen();
   setupJoystick();
   window.addEventListener('greeter:arrived', showGreeter);
-  window.addEventListener('resize', placeGreeterBubble);
+  // The 3D world starts after fonts load; reserve the bubble's space before the walk ends.
+  window.QuestWorldReady?.then?.(reserveGreeterSpace);
+  window.addEventListener('resize', () => { reserveGreeterSpace(); placeGreeterBubble(); });
   setupActionBtn();
 });
 

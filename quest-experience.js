@@ -36,9 +36,9 @@
       <div class="career-copy"><div class="opportunity-badge"><span></span>${c.open}</div>
       <h2 id="experience-title">${c.title}</h2><p class="career-identity">${c.intro}</p><p class="career-intro">${c.body}</p>
       <h3>${c.proof}</h3><ul>${c.items.map(item=>`<li>${item}</li>`).join('')}</ul>
-      <div class="career-actions"><a class="experience-primary" href="assets/Affan-Hasby-CV.pdf" download="Muhhamad_Affan_Hasby_CV.pdf">↓ ${c.download}</a><a class="experience-secondary" href="resume.html">${c.resume} ↗</a><button class="experience-secondary career-contact">${c.contact} ↗</button></div>
+      <div class="career-actions"><a class="experience-primary" href="assets/Affan-Hasby-CV.pdf" download="Muhhamad_Affan_Hasby_CV.pdf">↓ ${c.download}</a><a class="experience-secondary" href="resume.html">${c.resume} ↗︎</a><button class="experience-secondary career-contact">${c.contact} ↗︎</button></div>
       <p class="career-note">Financial company · Stockbit · KB Bukopin · CXO – CT Corp · Telkom University</p></div>
-      <div class="career-document"><button class="document-toggle">${c.preview} ↗</button><div class="cv-paper"><img src="assets/Affan-Hasby-CV.png" alt="Affan Hasby — Curriculum Vitae" width="1273" height="1800"></div></div>`,callback);
+      <div class="career-document"><button class="document-toggle">${c.preview} ↗︎</button><div class="cv-paper"><img src="assets/Affan-Hasby-CV.png" alt="Affan Hasby — Curriculum Vitae" width="1273" height="1800"></div></div>`,callback);
     el.querySelector('.document-toggle').addEventListener('click',()=>{
       const reading=el.classList.toggle('reading-cv');el.querySelector('.document-toggle').textContent=reading?c.back:c.preview;
     });
@@ -49,7 +49,7 @@
       <div class="passport-stamp" aria-hidden="true">✦</div><div class="opportunity-badge">${c.finish}</div>
       <h2 id="experience-title">${c.finishTitle}</h2><p class="career-intro">${c.finishBody}</p>
       <div class="passport-counts"><span><b>${stats.missions}/${stats.missions}</b>${c.missions}</span><span><b>${stats.stories}/9</b>${c.stories}</span></div>
-      <div class="career-actions"><button class="experience-primary final-cv">${c.cv} ↗</button><button class="experience-secondary final-continue">${c.continue}</button></div>`,callback);
+      <div class="career-actions"><button class="experience-primary final-cv">${c.cv} ↗︎</button><button class="experience-secondary final-continue">${c.continue}</button></div>`,callback);
     el.querySelector('.final-continue').addEventListener('click',()=>close());
     el.querySelector('.final-cv').addEventListener('click',()=>{close();onCV();});
   }
