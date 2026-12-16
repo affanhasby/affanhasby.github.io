@@ -610,13 +610,24 @@ function createWorld(data) {
   gShadow.rotation.x = -Math.PI / 2; gShadow.position.y = 0.004; greeter.add(gShadow);
   greeter.traverse(o => { o.castShadow = false; o.receiveShadow = false; });
   const WALK_MS = 3600, START_Z = -44, gTan = Math.tan(THREE.MathUtils.degToRad(15));
-  const greet = { start: 0, arrived: false, done: false, anchor: null };
+  const greet = { start: 0, arrived: false, done: false, anchor: null, frame: null };
   const gHead = new THREE.Vector3();
+  const HAIR_TOP = 1.62;                       // top of the guide's hair, in world units
   function greeterLayout() {
     const narrow = aspect < 0.9;
-    // Screen targets in NDC: where the feet land, where the head ends, and x.
-    const feet = narrow ? -0.7 : -0.86, head = narrow ? 0.02 : -0.06, ndcX = narrow ? 0 : 0.5;
-    const k = 1.48 / (head - feet);          // half-height of the view at the final spot
+    // Screen targets in NDC: where the feet land, where the hair ends, and x.
+    let feet = narrow ? -0.7 : -0.86, head = narrow ? 0.02 : -0.06;
+    const ndcX = narrow ? 0 : 0.5;
+    let reach = 1.48;                        // world height that lands on the head target
+    if (narrow && greet.frame) {
+      reach = HAIR_TOP;
+      // On phones the bubble sits above the guide: start the hair just below it,
+      // so the face is never covered whatever the screen or browser toolbars.
+      const toNdc = y => 1 - 2 * y / innerHeight;
+      head = toNdc(greet.frame.headY);
+      feet = Math.max(-1.08, Math.min(toNdc(greet.frame.feetY), head - 0.34));
+    }
+    const k = reach / (head - feet);      // half-height of the view at the final spot
     return { k, dist: k / gTan, height: -feet * k, x: ndcX * k * aspect };
   }
   function renderGreeter(now, time) {
@@ -645,9 +656,9 @@ function createWorld(data) {
     renderer.autoClear = false; renderer.clearDepth();
     renderer.render(gScene, gCamera);
     renderer.autoClear = true;
-    gHead.set(greeter.position.x, 1.55, greeter.position.z).project(gCamera);
+    gHead.set(greeter.position.x, HAIR_TOP, greeter.position.z).project(gCamera);
     const hx = (gHead.x * 0.5 + 0.5) * innerWidth, hy = (-gHead.y * 0.5 + 0.5) * innerHeight;
-    gHead.set(greeter.position.x + 0.4, 1.55, greeter.position.z).project(gCamera);
+    gHead.set(greeter.position.x + 0.4, 1.12, greeter.position.z).project(gCamera);
     // r: the head's on-screen half-width, so the bubble can sit beside it.
     greet.anchor = { x: hx, y: hy, r: Math.abs((gHead.x * 0.5 + 0.5) * innerWidth - hx) };
     if (!walking && !greet.arrived) {
@@ -884,6 +895,7 @@ function createWorld(data) {
   return {
     render, project,
     greeterAnchor: () => (greet.arrived && !greet.done ? greet.anchor : null),
+    setGreeterFrame: (frame) => { greet.frame = frame; },
     // Jump to the end of the walk (a tap or key press while the guide approaches).
     skipGreeter: () => { if (!greet.arrived && greet.start) greet.start = performance.now() - WALK_MS; },
     // Back on the title screen: the guide is already standing there.

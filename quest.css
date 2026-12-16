@@ -1278,3 +1278,32 @@ body:has(#title-screen:not(.hide)) #dialog-box {
   .title-screen .world-brand { padding: 6px 12px 6px 6px; border-radius: 14px; background: #143c36e8; border: 1px solid #e3f0d333; backdrop-filter: blur(14px); top: 18px; left: 16px; }
   .title-screen .world-brand > span:last-child { text-shadow: none; }
 }
+
+/* Short phone screens (small iPhones, Safari with its toolbars): a shorter bubble,
+   choices side by side, so the guide below keeps a good size. */
+@media (max-aspect-ratio: 9/10) and (max-height: 720px) {
+  .greeter-bubble { padding: 14px 14px 6px; }
+  .greeter-head { margin-bottom: 8px; }
+  .greeter-avatar { width: 32px; height: 32px; font-size: 17px; }
+  .greeter-name { font-size: 17px; }
+  .greeter-text { font-size: 14px; line-height: 1.5; margin-bottom: 11px; }
+  .greeter-choices { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .greeter-choice { min-height: 48px; padding: 8px 11px; }
+  .greeter-choice .gc-arrow { display: none; }
+  .gc-label { font-size: 14px; white-space: nowrap; }
+  .greeter-howto { margin-top: 4px; }
+}
+
+/* Phones held sideways: very little height, so a wide, short bubble. */
+@media (min-aspect-ratio: 9/10) and (max-height: 500px) {
+  .greeter-bubble { width: min(430px, 56vw); padding: 12px 14px 4px; border-radius: 16px; }
+  .greeter-head { margin-bottom: 6px; }
+  .greeter-avatar { width: 30px; height: 30px; font-size: 16px; }
+  .greeter-name { font-size: 16px; }
+  .greeter-text { font-size: 13px; line-height: 1.45; margin-bottom: 9px; }
+  .greeter-choices { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .greeter-choice { min-height: 44px; padding: 6px 10px; gap: 8px; }
+  .greeter-choice kbd, .greeter-choice .gc-arrow { display: none; }
+  .gc-label { font-size: 13.5px; white-space: nowrap; }
+  .greeter-howto { margin-top: 2px; }
+}
