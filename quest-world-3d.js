@@ -449,21 +449,6 @@ function createWorld(data) {
         halo.scale.set(2.2,2.2,1);halo.position.set(faultyLamp.x,3,faultyLamp.z);scene.add(halo);faultyLamp.halo=halo;
       }
       markerHeight=4.1;
-    } else if(defect.id==='texture') {
-      // Crate rendered with the classic "missing texture" checkerboard; repaired, it is wood.
-      const checker=canvasTexture(64,64,(cx)=>{
-        for(let i=0;i<8;i++)for(let j=0;j<8;j++){cx.fillStyle=(i+j)%2?'#000000':'#ff00dc';cx.fillRect(i*8,j*8,8,8);}
-      },true);
-      const wood=canvasTexture(64,64,(cx)=>{
-        cx.fillStyle='#b8925f';cx.fillRect(0,0,64,64);
-        cx.fillStyle='#9c7646';for(const y of [0,21,42])cx.fillRect(0,y,64,3);
-        cx.fillStyle='#86643b';cx.fillRect(0,0,4,64);cx.fillRect(60,0,4,64);
-      },true);
-      for(const [map,list,basic] of [[checker,broken,true],[wood,fixed,false]]) {
-        const crate=new THREE.Mesh(cube,basic?new THREE.MeshBasicMaterial({map,toneMapped:false}):new THREE.MeshStandardMaterial({map,roughness:.9,flatShading:true}));
-        crate.position.set(x,.5,z);crate.rotation.y=.35;crate.castShadow=true;crate.receiveShadow=true;scene.add(crate);list.push(crate);
-      }
-      markerHeight=1.7;
     } else if(defect.id==='atm') {
       // ATM that only returns a server error; repaired, it greets customers.
       box(x,1,z,1.05,2,.6,'#3a4f57');
@@ -592,6 +577,85 @@ function createWorld(data) {
   sparks.count = 0; sparks.frustumCulled = false; scene.add(sparks);
   const sparkTransform = new THREE.Object3D();
   const sparkColor = new THREE.Color();
+  // Title greeter: a guide walks out of the city toward the viewer, growing from
+  // tiny to life-size, then the game shows the "play or resume" choice. It has
+  // its own perspective camera, drawn over the orthographic city.
+  const gScene = new THREE.Scene();
+  gScene.add(new THREE.HemisphereLight('#f4fbff', '#5b6f4e', 2.5));
+  const gSun = new THREE.DirectionalLight('#fff1cb', 2.4); gSun.position.set(-3, 6, 6); gScene.add(gSun);
+  const gCamera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+  const greeter = new THREE.Group(); gScene.add(greeter);
+  const gBody = new THREE.Group(); greeter.add(gBody);
+  const gLegs = [-1, 1].map(side => {
+    const hip = new THREE.Group(); hip.position.set(side * 0.12, 0.42, 0); gBody.add(hip);
+    box(0, -0.2, 0, 0.18, 0.4, 0.22, '#294951', hip);
+    box(0, -0.39, 0.05, 0.2, 0.07, 0.3, '#1d2b30', hip);
+    return hip;
+  });
+  box(0, 0.66, 0, 0.54, 0.56, 0.32, '#7cc59a', gBody);
+  box(0, 0.68, 0.165, 0.15, 0.19, 0.02, '#f6f3e8', gBody);   // name badge
+  box(0, 0.8, 0.165, 0.03, 0.1, 0.02, '#2f6f52', gBody);     // lanyard
+  rock(0, 1.12, 0, 0.3, '#efbc8d', gBody);
+  rock(0, 1.3, -0.025, 0.31, '#3b2f26', gBody);
+  for (const side of [-1, 1]) box(side * 0.11, 1.12, 0.26, 0.045, 0.06, 0.025, '#23333b', gBody);
+  box(0, 1.01, 0.26, 0.12, 0.025, 0.02, '#a8574a', gBody);    // smile
+  const gArms = [-1, 1].map(side => {
+    const shoulder = new THREE.Group(); shoulder.position.set(side * 0.34, 0.86, 0); gBody.add(shoulder);
+    box(0, -0.22, 0, 0.15, 0.45, 0.2, '#7cc59a', shoulder);
+    rock(0, -0.48, 0.015, 0.095, '#efbc8d', shoulder);
+    return shoulder;
+  });
+  const gShadow = new THREE.Mesh(new THREE.CircleGeometry(0.45, 28),
+    new THREE.MeshBasicMaterial({ color: '#08161b', transparent: true, opacity: 0.3, depthWrite: false }));
+  gShadow.rotation.x = -Math.PI / 2; gShadow.position.y = 0.004; greeter.add(gShadow);
+  greeter.traverse(o => { o.castShadow = false; o.receiveShadow = false; });
+  const WALK_MS = 3600, START_Z = -44, gTan = Math.tan(THREE.MathUtils.degToRad(15));
+  const greet = { start: 0, arrived: false, done: false, anchor: null };
+  const gHead = new THREE.Vector3();
+  function greeterLayout() {
+    const narrow = aspect < 0.9;
+    // Screen targets in NDC: where the feet land, where the head ends, and x.
+    const feet = narrow ? -0.7 : -0.86, head = narrow ? 0.02 : -0.06, ndcX = narrow ? 0 : 0.5;
+    const k = 1.48 / (head - feet);          // half-height of the view at the final spot
+    return { k, dist: k / gTan, height: -feet * k, x: ndcX * k * aspect };
+  }
+  function renderGreeter(now, time) {
+    if (greet.done) return;
+    if (!greet.start) greet.start = now;
+    const L = greeterLayout();
+    gCamera.aspect = aspect; gCamera.position.set(0, L.height, L.dist);
+    gCamera.lookAt(0, L.height, 0); gCamera.updateProjectionMatrix();
+    const p = reducedMotion ? 1 : Math.min((now - greet.start) / WALK_MS, 1);
+    const e = 1 - Math.pow(1 - p, 2.2);
+    const farX = 0.08 * (L.dist - START_Z) * gTan * aspect;
+    greeter.position.set(farX + (L.x - farX) * e, 0, START_Z * (1 - e));
+    const walking = p < 1;
+    const stride = walking ? Math.sin(time * 9) : 0;
+    gLegs[0].rotation.x = stride * 0.55; gLegs[1].rotation.x = -stride * 0.55;
+    gArms[0].rotation.x = -stride * 0.45;
+    gBody.position.y = walking ? Math.abs(stride) * 0.05 : 0;
+    if (walking) { gArms[1].rotation.set(stride * 0.45, 0, 0); gBody.rotation.y = 0; }
+    else {
+      // Arrived: turn slightly toward the centre and wave.
+      const since = (now - greet.start - WALK_MS) / 1000;
+      gBody.rotation.y = aspect < 0.9 ? 0 : -0.22;
+      gArms[1].rotation.set(0, 0, 2.5 + (reducedMotion ? 0 : Math.sin(since * 7) * 0.35));
+      gBody.position.y = reducedMotion ? 0 : Math.max(0, Math.sin(since * 2.2)) * 0.02;
+    }
+    renderer.autoClear = false; renderer.clearDepth();
+    renderer.render(gScene, gCamera);
+    renderer.autoClear = true;
+    gHead.set(greeter.position.x, 1.55, greeter.position.z).project(gCamera);
+    const hx = (gHead.x * 0.5 + 0.5) * innerWidth, hy = (-gHead.y * 0.5 + 0.5) * innerHeight;
+    gHead.set(greeter.position.x + 0.4, 1.55, greeter.position.z).project(gCamera);
+    // r: the head's on-screen half-width, so the bubble can sit beside it.
+    greet.anchor = { x: hx, y: hy, r: Math.abs((gHead.x * 0.5 + 0.5) * innerWidth - hx) };
+    if (!walking && !greet.arrived) {
+      greet.arrived = true;
+      window.dispatchEvent(new CustomEvent('greeter:arrived'));
+    }
+  }
+
   const projected = new THREE.Vector3();
   const desiredFocus = new THREE.Vector3();
   function project(px, py, height = 1.9) {
@@ -805,6 +869,9 @@ function createWorld(data) {
       }
     }
     renderer.render(scene, camera);
+    // The greeter appears on the first visit to the title screen only.
+    if (game.state !== 'title' && greet.start) greet.done = true;
+    if (game.state === 'title' && typeof renderer.clearDepth === 'function') renderGreeter(now, time);
   }
   document.getElementById('game-root').prepend(renderer.domElement);
   renderer.domElement.addEventListener('webglcontextlost', event => {
@@ -814,7 +881,14 @@ function createWorld(data) {
     arrow.style.display = 'none';
   });
   document.body.classList.add('world-3d');
-  return { render, project };
+  return {
+    render, project,
+    greeterAnchor: () => (greet.arrived && !greet.done ? greet.anchor : null),
+    // Jump to the end of the walk (a tap or key press while the guide approaches).
+    skipGreeter: () => { if (!greet.arrived && greet.start) greet.start = performance.now() - WALK_MS; },
+    // Back on the title screen: the guide is already standing there.
+    resetGreeter: () => { greet.done = false; greet.arrived = false; greet.start = performance.now() - WALK_MS; },
+  };
 }
 
 async function initializeWorld() {

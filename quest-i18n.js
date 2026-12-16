@@ -7,6 +7,7 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     "desc": "Jelajahi kawasan perkantoran Affan Hasby. Temui rekan kerja, dengar cerita orang di jalan, dan bantu robot kurir kembali bekerja.",
     "start": "MULAI PETUALANGAN",
     "howto": "CARA BERMAIN",
+    "resume": "RESUME 1 MENIT",
     "version": "v1.0",
     "legend_move": "Gerak: WASD / Arrow / Joystick",
     "legend_talk": "Tekan E untuk berinteraksi",
@@ -18,6 +19,7 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
       "Yuk main!"
     ]
   },
+  "greeter": {"name": "Pemandu", "role": "Career District", "text": "Hai, selamat datang di <em>Career District</em> milik Affan! Mau kenalan sambil keliling kota, atau langsung lihat resume-nya?", "play": "Ajak aku keliling", "playSub": "Main · ±5 menit", "resume": "Lihat resume", "resumeSub": "English · 1 menit", "howto": "Cara bermain"},
   "hud": {
     "zone": "AREA",
     "title": "AFFAN QUEST"
@@ -35,7 +37,7 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     "q4": "Kunjungi pusat informasi Affan",
     "q5": "Temukan portal kembali ke menu",
     "q6": "Dengarkan cerita dari 3 orang di jalan",
-    "q7": "Temukan peluang baru dan lihat CV Affan",
+    "q7": "Temukan bab selanjutnya dan lihat CV Affan",
     "sideLabel": "SIDE QUEST",
     "defects": "Exploratory testing: temukan bug tersembunyi",
     "fixed": "{n} diperbaiki"
@@ -65,7 +67,7 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     },
     "f2": {
       "label": "FAKTA",
-      "text": "Affan punya <b>5+ tahun pengalaman</b> di fintech, digital banking, dan product delivery."
+      "text": "Affan sudah <b>5 tahun</b> menjaga kualitas aplikasi trading saham di regulated fintech."
     },
     "f3": {
       "label": "KARIR",
@@ -76,19 +78,19 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
       "text": "Pernah pivot dari <b>Frontend Dev → Project Manager → QA</b>. Setiap perpindahan bawa mindset baru."
     },
     "f5": {
-      "label": "EFISIENSI",
-      "text": "Affan pernah memimpin <b>7 anggota tim QA</b> untuk Android, iOS, Web, dan Desktop."
+      "label": "KEPEMIMPINAN",
+      "text": "Affan pernah memimpin <b>7 orang tim QA</b> di Stockbit, dan sekarang membangun <b>tim QA 6 orang</b> dari nol."
     },
     "f6": {
       "label": "PRESTASI",
-      "text": "Ia menjaga <b>test coverage di atas 90%</b> dan <b>DDP sekitar 89%</b> di Stockbit."
+      "text": "Di Stockbit, ia menjaga <b>DDP sekitar 89%</b> dan mengotomasi <b>~90% API contract</b> dengan Ruby."
     },
     "f7": {
       "label": "SIDE PROJECT",
       "text": "Pernah grow Instagram Roma Malkist dari <b>100 ke 10,000 followers</b>."
     },
     "f8": {
-      "label": "MENGAJAR",
+      "label": "PENDIDIKAN",
       "text": "Affan sudah lulus <b>MBA dengan IPK 4,00/4,00</b> dari Telkom University."
     },
     "f9": {
@@ -100,26 +102,14 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     "stockbit-lead": {
       "name": "Head of QA",
       "role": "Stockbit",
-      "intro": "Selamat datang di <b>Stockbit</b>. Mari kenali kontribusi Affan dalam product quality dan product delivery.",
-      "choicePrompt": "Mau tau lebih soal Affan di sini lewat <b>mini-game</b> (tangkap bug!) atau langsung saya jelaskan?",
-      "choiceGame": "🐛 Main mini-game",
-      "choiceDirect": "💬 Langsung jelaskan",
-      "facts": [
-        "Di Stockbit, Affan berkembang dari <b>QA iOS</b> (Maret 2022–Januari 2023) menjadi <b>Senior Software QA</b> (Februari 2023–Juli 2026). Ia memimpin tim QA beranggotakan <b>7 orang</b> untuk Android, iOS, Web, dan Desktop.",
-        "Tanggung jawabnya mencakup requirement review, test planning, regression testing, release validation, defect management, hingga production monitoring. Ia menjaga <b>DDP sekitar 89%</b> dan <b>test coverage di atas 90%</b>.",
-        "Ia memperbaiki koordinasi lintas tim dan proses SDLC, memakai Sprint atau Kanban sesuai konteks delivery. Internal tools, dokumentasi terstruktur, dan workflow berbantuan automation membantu tim bekerja lebih konsisten.",
-        "Kontribusinya pada product quality mendukung kenaikan rating App Store Stockbit dari <b>3,5 menjadi 4,1</b>. Ia juga mendukung migrasi OneSignal ke FCM yang menghasilkan penghematan biaya operasional.",
-        "Saat menangani iOS, ia menuntaskan validation untuk fitur bilingual dalam <b>tiga bulan</b>, melakukan Design System testing dengan acuan Figma, dan menelusuri masalah integrasi Wormholy sampai melaporkannya ke repositori GitHub pihak ketiga."
-      ],
-      "outroWin": "Mantap! Kamu udah selangkah lebih dekat kenal Affan. 🎉",
-      "outroSkip": "",
       "d": [
         "Selamat datang di <b>Stockbit</b>. Mari kenali kontribusi Affan dalam product quality dan product delivery.",
-        "Di Stockbit, Affan berkembang dari <b>QA iOS</b> (Maret 2022–Januari 2023) menjadi <b>Senior Software QA</b> (Februari 2023–Juli 2026). Ia memimpin tim QA beranggotakan <b>7 orang</b> untuk Android, iOS, Web, dan Desktop.",
-        "Tanggung jawabnya mencakup requirement review, test planning, regression testing, release validation, defect management, hingga production monitoring. Ia menjaga <b>DDP sekitar 89%</b> dan <b>test coverage di atas 90%</b>.",
-        "Ia memperbaiki koordinasi lintas tim dan proses SDLC, memakai Sprint atau Kanban sesuai konteks delivery. Internal tools, dokumentasi terstruktur, dan workflow berbantuan automation membantu tim bekerja lebih konsisten.",
-        "Kontribusinya pada product quality mendukung kenaikan rating App Store Stockbit dari <b>3,5 menjadi 4,1</b>. Ia juga mendukung migrasi OneSignal ke FCM yang menghasilkan penghematan biaya operasional.",
-        "Saat menangani iOS, ia menuntaskan validation untuk fitur bilingual dalam <b>tiga bulan</b>, melakukan Design System testing dengan acuan Figma, dan menelusuri masalah integrasi Wormholy sampai melaporkannya ke repositori GitHub pihak ketiga."
+        "Di Stockbit, Affan mulai sebagai <b>QA iOS</b> (Maret 2022), lalu naik jadi <b>Senior Software QA (QA Lead)</b> sampai Juli 2026. Ia memimpin <b>7 orang tim QA</b> untuk Android, iOS, Web, dan Desktop, di salah satu aplikasi saham terbesar di Indonesia (<b>7 juta+ install</b>).",
+        "Stockbit release setiap minggu. Affan jadi <b>quality gate terakhir</b>: test planning, SIT, regression, UAT bareng tim bisnis, sampai production verification setelah release. Keputusan <b>go/no-go</b> ada di tangannya.",
+        "Hasilnya, <b>DDP sekitar 89%</b>: sebagian besar bug ketahuan sebelum sampai ke pengguna. Ia juga mengotomasi <b>~90% API contract</b> dengan Ruby, menjalankan load test, dan melakukan brute-force testing pada OTP.",
+        "Ia menjaga kualitas fitur <b>in-app rating prompt</b>, yang membantu rating App Store naik dari <b>3,5 ke 4,1</b>. Ia juga memimpin testing migrasi push notification dari OneSignal ke Firebase, sehingga subscription berbayar itu bisa dihentikan.",
+        "Di luar testing, ia sering menggantikan PM memimpin stand-up dan retro, mengusulkan debugging tools untuk tim QA, dan mewawancarai <b>15 kandidat QA</b> (2 diterima).",
+        "Waktu masih pegang iOS, ia menuntaskan validasi fitur <b>bilingual</b> di seluruh Stockbit dalam <b>tiga bulan</b>, dan menyusun design system testing berbasis Figma."
       ]
     },
     "telkom-prof": {
@@ -170,16 +160,21 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     },
     "construction-guide": {
       "name": "Pemandu Proyek",
-      "role": "Bab Selanjutnya",
+      "role": "Newest Chapter",
       "d": [
-        "Gedung ini mewakili <b>bab selanjutnya</b> dalam perjalanan Affan. Ia sedang <b>terbuka untuk peluang baru</b>.",
-        "Affan ingin membawa pengalamannya sebagai Software Quality Assurance, Product Manager, dan IT Project Manager ke tim yang baru. Kalau ingin mengenalnya lebih jauh, yuk lihat pengalaman dan pencapaiannya di CV berikut."
+        "Gedung ini masih dibangun, cocok dengan bab terbaru Affan. Sejak <b>November 2026</b>, ia menjadi <b>QA Lead</b> di sebuah perusahaan keuangan dan membangun QA function <b>dari nol</b>.",
+        "Ia membentuk <b>tim QA 6 orang</b>, menyusun testing standard dan workflow, lalu menjalankan SIT integrasi dengan trading engine baru BEI, <b>JATS Multi Matching Engine</b>.",
+        "Untuk web, ia membangun test automation dengan <b>Playwright, TypeScript, dan Gauge</b>. Scenario-nya ditulis dalam bahasa bisnis, jadi rekan non-programmer pun bisa membaca dan menambahnya. <b>38 regression scenario</b> kini jalan otomatis di <b>GitHub Actions</b>.",
+        "Untuk Android, ia memakai <b>Appium, WebdriverIO, dan TypeScript</b> di physical device: login, PIN, stock search, sampai order buy dan sell. Business rule bursa seperti tick size dan ARA/ARB juga diuji lewat unit test.",
+        "Karena testing-nya menyentuh production app, ia memasang <b>security guardrail</b>: hanya akun dan device QA, data sensitif otomatis di-redact, dan test <b>tidak pernah</b> submit order atau transfer sungguhan.",
+        "Ia juga membuat dashboard supaya tim bisa menjalankan test tanpa command line, dan memakai <b>AI (Claude Code + MCP)</b> untuk app exploration dan menyusun test case.",
+        "Itu cerita singkatnya. Mau lihat ringkasan dan CV Affan?"
       ]
     }
   },
   "info": {
     "label": "▸ Kios Informasi Kawasan",
-    "summary": "Affan memiliki <b>lebih dari 5 tahun pengalaman</b> sebagai <b>Software Quality Assurance</b>, <b>Product Manager</b>, dan <b>IT Project Manager</b>, termasuk di fintech dan digital banking. Ia terbiasa bekerja bersama tim Product, Developer, QA, dan stakeholder bisnis untuk memastikan aplikasi berjalan dengan baik dan sesuai user requirements. Dengan latar belakang Computer Science dan gelar <b>MBA</b>, Affan memadukan pemahaman teknis dan bisnis dalam menyelesaikan persoalan sehari-hari.",
+    "summary": "Affan adalah <b>QA Lead</b> dengan <b>5 tahun</b> pengalaman QA di financial company. Ia membangun sistem QA yang menyatukan AI, automated test, dan dokumentasi, serta membangun QA function dan tim dari nol. Gelar <b>MBA</b>-nya membuat setiap release tetap selaras dengan kebutuhan bisnis dan pengguna.",
     "stats": {
       "containment": "Defect Containment",
       "coverage": "Automation Coverage",
@@ -193,6 +188,8 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
       "edu": "Pendidikan"
     },
     "contactBtn": "HUBUNGI AFFAN",
+    "skillsTitle": "SKILLS",
+    "skills": [["QA leadership", "QA strategy, test planning, go/no-go release decision, risk-based testing, coaching, hiring"], ["Testing", "SIT, UAT, regression, end-to-end, API, performance & load, production verification, root cause analysis"], ["Automation", "Playwright, Appium, WebdriverIO, Gauge, Maestro, TypeScript, Ruby (API), GitHub Actions"], ["Tools", "Postman, Charles Proxy, Chrome DevTools, Jira, Grafana, Firebase, Sentry, Figma, Claude Code (MCP)"], ["Domain", "Indonesian capital market (IDX), order management, financial data accuracy, Agile/Scrum"]],
     "education": "Master of Business Administration · Bachelor of Computer Science · Telkom University"
   },
   "portal": {
@@ -210,7 +207,7 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     "tip2": "Ngobrol dengan orang yang punya <b>balon percakapan</b>. Selesaikan dialog untuk membuka fun fact.",
     "tip3": "Bantu <b>robot kurir yang bermasalah</b> di plaza. Lampunya berubah hijau setelah diperbaiki.",
     "tip4": "Baca profil di kios informasi. Gunakan zebra cross untuk menyeberang jalan.",
-    "tip5": "Psst… ada <b>5 bug tersembunyi</b> di kota ini. Bisa temukan dan laporkan semuanya?",
+    "tip5": "Psst… ada <b>4 bug tersembunyi</b> di kota ini. Bisa temukan dan laporkan semuanya?",
     "cta": "Mulai Petualangan"
   },
   "defects": {
@@ -232,7 +229,7 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     },
     "done": {
       "title": "Senior QA",
-      "desc": "Kelima bug tersembunyi sudah dilaporkan. Insting tester sejati!"
+      "desc": "Keempat bug tersembunyi sudah dilaporkan. Insting tester sejati!"
     },
     "allFixed": {
       "title": "Zero Bugs",
@@ -268,16 +265,6 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
       "actual": "Lampu berkedip tidak teratur di jam berapa pun.",
       "fixed": "Lampu jalan kembali normal: mati saat siang, stabil saat malam."
     },
-    "texture": {
-      "title": "Tekstur peti tidak termuat",
-      "steps": [
-        "Pergi ke trotoar di sebelah timur MEDIARūMU.",
-        "Lihat peti di sana."
-      ],
-      "expected": "Peti tampil dengan tekstur kayu.",
-      "actual": "Peti tampil kotak-kotak magenta dan hitam: teksturnya gagal dimuat.",
-      "fixed": "Peti kembali tampil dengan tekstur kayu."
-    },
     "atm": {
       "title": "ATM menampilkan 500 Internal Server Error",
       "steps": [
@@ -288,23 +275,6 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
       "actual": "Layar menampilkan 500 Internal Server Error. Uang tidak keluar. Sedih.",
       "fixed": "ATM kembali normal dan siap dipakai."
     }
-  },
-  "minigame": {
-    "title": "🐛 BUG HUNT",
-    "subtitle": "Tangkap bug sebelum lolos ke production!",
-    "caught": "Tangkap",
-    "lives": "Nyawa",
-    "hint": "Tap untuk tembak bug",
-    "production": "PRODUCTION",
-    "bugCaught": "BUG TERTANGKAP",
-    "continueBtn": "Lanjut →",
-    "winTitle": "Semua Bug Tertangkap!",
-    "winText": "Kamu udah tau semua hal penting tentang Affan di Stockbit.",
-    "winBtn": "Selesai",
-    "loseTitle": "Game Over",
-    "loseText": "Ada beberapa bug yang lolos. Mau coba lagi atau dengar sisanya langsung?",
-    "retryBtn": "Coba lagi",
-    "skipBtn": "Skip, dengar sisanya"
   }
 },en:{
   "title": {
@@ -314,6 +284,7 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     "desc": "Explore Affan Hasby's career map. Meet colleagues, hear stories from people on the street, and help delivery robots get back to work.",
     "start": "START ADVENTURE",
     "howto": "HOW TO PLAY",
+    "resume": "1-MINUTE RESUME",
     "version": "v1.0",
     "legend_move": "Move: WASD / Arrows / Joystick",
     "legend_talk": "Press E to interact",
@@ -325,6 +296,7 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
       "Let's play!"
     ]
   },
+  "greeter": {"name": "Guide", "role": "Career District", "text": "Hi, welcome to Affan’s <em>Career District</em>! Want to get to know him by exploring the city, or read his resume right away?", "play": "Show me around", "playSub": "Play · ~5 min", "resume": "View the resume", "resumeSub": "Read · 1 min", "howto": "How to play"},
   "hud": {
     "zone": "ZONE",
     "title": "AFFAN QUEST"
@@ -372,7 +344,7 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     },
     "f2": {
       "label": "FACT",
-      "text": "Affan has <b>5+ years of experience</b> across fintech, digital banking, and product delivery."
+      "text": "Affan has spent <b>5 years</b> keeping stock trading apps reliable in regulated fintech."
     },
     "f3": {
       "label": "CAREER",
@@ -383,19 +355,19 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
       "text": "Pivoted from <b>Frontend Dev → Project Manager → QA</b>. Each shift brought a new mindset."
     },
     "f5": {
-      "label": "EFFICIENCY",
-      "text": "Affan led a <b>7-member QA team</b> across Android, iOS, Web, and Desktop."
+      "label": "LEADERSHIP",
+      "text": "Affan led a <b>7-member QA team</b> at Stockbit, and is now building a <b>6-member QA team</b> from scratch."
     },
     "f6": {
       "label": "ACHIEVEMENT",
-      "text": "He maintained <b>test coverage above 90%</b> and <b>approximately 89% DDP</b> at Stockbit."
+      "text": "At Stockbit he kept <b>DDP around 89%</b> and automated <b>~90% of API contracts</b> in Ruby."
     },
     "f7": {
       "label": "SIDE PROJECT",
       "text": "Grew Roma Malkist Instagram from <b>100 to 10,000 followers</b>."
     },
     "f8": {
-      "label": "MENTORING",
+      "label": "EDUCATION",
       "text": "Affan graduated with an <b>MBA and a 4.00/4.00 GPA</b> from Telkom University."
     },
     "f9": {
@@ -407,26 +379,14 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     "stockbit-lead": {
       "name": "Head of QA",
       "role": "Stockbit",
-      "intro": "Welcome to <b>Stockbit</b>. Let’s explore Affan’s contribution to product quality and delivery.",
-      "choicePrompt": "Wanna learn about Affan via a <b>mini-game</b> (catch bugs!) or just have me explain it?",
-      "choiceGame": "🐛 Play mini-game",
-      "choiceDirect": "💬 Just explain",
-      "facts": [
-        "At Stockbit, Affan progressed from <b>iOS QA</b> (March 2022–January 2023) to <b>Senior Software QA</b> (February 2023–July 2026). He led a <b>7-member QA team</b> across Android, iOS, Web, and Desktop.",
-        "His ownership covered requirement review, test planning, regression, release validation, defect management, and production monitoring. He maintained <b>approximately 89% DDP</b> and <b>test coverage above 90%</b>.",
-        "He improved cross-team coordination and the SDLC, applying Sprint or Kanban to fit the delivery context. Internal tools, structured documentation, and automation-assisted workflows helped improve consistency and reduce human error.",
-        "He contributed to quality improvements that helped raise Stockbit’s App Store rating from <b>3.5 to 4.1</b>, and supported a OneSignal-to-FCM migration that delivered operational cost savings.",
-        "On iOS, he completed bilingual feature validation within <b>three months</b>, developed a Figma-based Design System testing approach, and investigated a Wormholy integration issue through the third-party GitHub repository."
-      ],
-      "outroWin": "Nice! You're one step closer to knowing Affan. 🎉",
-      "outroSkip": "",
       "d": [
         "Welcome to <b>Stockbit</b>. Let’s explore Affan’s contribution to product quality and delivery.",
-        "At Stockbit, Affan progressed from <b>iOS QA</b> (March 2022–January 2023) to <b>Senior Software QA</b> (February 2023–July 2026). He led a <b>7-member QA team</b> across Android, iOS, Web, and Desktop.",
-        "His ownership covered requirement review, test planning, regression, release validation, defect management, and production monitoring. He maintained <b>approximately 89% DDP</b> and <b>test coverage above 90%</b>.",
-        "He improved cross-team coordination and the SDLC, applying Sprint or Kanban to fit the delivery context. Internal tools, structured documentation, and automation-assisted workflows helped improve consistency and reduce human error.",
-        "He contributed to quality improvements that helped raise Stockbit’s App Store rating from <b>3.5 to 4.1</b>, and supported a OneSignal-to-FCM migration that delivered operational cost savings.",
-        "On iOS, he completed bilingual feature validation within <b>three months</b>, developed a Figma-based Design System testing approach, and investigated a Wormholy integration issue through the third-party GitHub repository."
+        "At Stockbit, Affan started as <b>iOS QA</b> (March 2022) and grew into <b>Senior Software QA (QA Lead)</b> until July 2026. He led a <b>7-member QA team</b> across Android, iOS, Web, and Desktop, on one of Indonesia’s largest stock investing apps (<b>7M+ installs</b>).",
+        "Stockbit shipped every week. Affan was the <b>last quality gate</b>: test planning, SIT, regression, UAT with business teams, and production checks after release. The <b>go/no-go</b> call was his.",
+        "The result: <b>DDP around 89%</b>, so most bugs were caught before users ever saw them. He also automated <b>~90% of API contracts</b> in Ruby, ran load tests, and tested OTP against brute-force attacks.",
+        "He assured the in-app rating prompt that helped lift the App Store rating from <b>3.5 to 4.1</b>, and led testing of the OneSignal-to-Firebase push migration, which let the team drop a paid subscription.",
+        "Beyond testing, he often stood in for the PM at stand-ups and retros, proposed debugging tools for QA, and interviewed <b>15 QA candidates</b> (2 hired).",
+        "Back on iOS, he validated the <b>bilingual</b> rollout across all of Stockbit in <b>three months</b> and set up Figma-based design-system testing."
       ]
     },
     "telkom-prof": {
@@ -477,16 +437,21 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     },
     "construction-guide": {
       "name": "Project Guide",
-      "role": "The Next Chapter",
+      "role": "The Newest Chapter",
       "d": [
-        "This building represents <b>Affan’s next chapter</b>. He is <b>open to new opportunities</b>.",
-        "With experience in QA leadership, product and project delivery, backed by an MBA, Affan wants to help teams build reliable digital products. Take a look at his CV and achievements."
+        "This building is still under construction, just like Affan’s newest chapter. Since <b>November 2026</b>, he has been a <b>QA Lead</b> at a financial company, building the QA function <b>from scratch</b>.",
+        "He formed a <b>6-member QA team</b>, set testing standards and workflows, and ran SIT for the integration with IDX’s new trading engine, <b>JATS Multi Matching Engine</b>.",
+        "On web, he built test automation with <b>Playwright, TypeScript, and Gauge</b>. Scenarios read like plain business language, so non-programmers can read and extend them. <b>38 regression scenarios</b> now run automatically in <b>GitHub Actions</b>.",
+        "On Android, he uses <b>Appium, WebdriverIO, and TypeScript</b> on real phones: login, PIN, stock search, all the way to buy and sell orders. Exchange rules like tick size and ARA/ARB limits are tested in code too.",
+        "Because the tests touch the production app, he built in guardrails: QA accounts and devices only, sensitive data redacted automatically, and tests <b>never</b> submit a real order or transfer.",
+        "He also built a dashboard so the team can run tests without the command line, and uses <b>AI (Claude Code + MCP)</b> to explore the app and draft test cases.",
+        "That’s the short story. Want to see Affan’s summary and CV?"
       ]
     }
   },
   "info": {
     "label": "▸ District Information Kiosk",
-    "summary": "A Software Quality Assurance and product professional with <b>5+ years of experience</b> across fintech, digital banking, and product delivery. Connects business needs with Product, Engineering, and QA execution. An <b>MBA graduate</b> with a Computer Science background, focused on reliable products and disciplined delivery.",
+    "summary": "Affan is a <b>QA Lead</b> with <b>5 years</b> of QA in financial companies. He builds quality systems where AI, automated tests and documentation work as one, and built a QA function and team from scratch. His <b>MBA</b> keeps every release tied to what the business and its users need.",
     "stats": {
       "containment": "Defect Containment",
       "coverage": "Automation Coverage",
@@ -500,6 +465,8 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
       "edu": "Education"
     },
     "contactBtn": "CONTACT AFFAN",
+    "skillsTitle": "SKILLS",
+    "skills": [["QA leadership", "QA strategy, test planning, go/no-go release calls, risk-based testing, coaching, hiring"], ["Testing", "SIT, UAT, regression, end-to-end, API, performance & load, production verification, root cause analysis"], ["Automation", "Playwright, Appium, WebdriverIO, Gauge, Maestro, TypeScript, Ruby (API), GitHub Actions"], ["Tools", "Postman, Charles Proxy, Chrome DevTools, Jira, Grafana, Firebase, Sentry, Figma, Claude Code (MCP)"], ["Domain", "Indonesian capital market (IDX), stock order flows, financial data accuracy, Agile/Scrum"]],
     "education": "Master of Business Administration · Bachelor of Computer Science · Telkom University"
   },
   "portal": {
@@ -517,7 +484,7 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     "tip2": "Talk to people with <b>speech bubbles</b>. Finish their conversations to discover fun facts.",
     "tip3": "Help <b>malfunctioning delivery robots</b> in the plaza. Their lights turn green after repair.",
     "tip4": "Visit the information kiosk for the full profile. Use the crosswalks to cross the streets.",
-    "tip5": "Psst… there are <b>5 hidden bugs</b> in this city. Can you find and report them all?",
+    "tip5": "Psst… there are <b>4 hidden bugs</b> in this city. Can you find and report them all?",
     "cta": "Start Adventure"
   },
   "defects": {
@@ -539,7 +506,7 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
     },
     "done": {
       "title": "Senior QA",
-      "desc": "All 5 hidden bugs reported. Spoken like a true tester!"
+      "desc": "All 4 hidden bugs reported. Spoken like a true tester!"
     },
     "allFixed": {
       "title": "Zero Bugs",
@@ -575,16 +542,6 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
       "actual": "The lamp flickers irregularly at every hour.",
       "fixed": "The street lamp is back to normal: off by day, steady at night."
     },
-    "texture": {
-      "title": "Crate texture failed to load",
-      "steps": [
-        "Walk to the pavement east of MEDIARūMU.",
-        "Look at the crate."
-      ],
-      "expected": "The crate renders with its wood texture.",
-      "actual": "The crate renders as a magenta-and-black checkerboard: its texture failed to load.",
-      "fixed": "The crate renders with its wood texture again."
-    },
     "atm": {
       "title": "ATM returns 500 Internal Server Error",
       "steps": [
@@ -595,22 +552,5 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
       "actual": "The screen shows 500 Internal Server Error. No cash. Very sad.",
       "fixed": "The ATM is back online and ready to use."
     }
-  },
-  "minigame": {
-    "title": "🐛 BUG HUNT",
-    "subtitle": "Catch the bugs before they reach production!",
-    "caught": "Caught",
-    "lives": "Lives",
-    "hint": "Tap to shoot the bugs",
-    "production": "PRODUCTION",
-    "bugCaught": "BUG CAUGHT",
-    "continueBtn": "Continue →",
-    "winTitle": "All Bugs Caught!",
-    "winText": "You now know everything important about Affan at Stockbit.",
-    "winBtn": "Done",
-    "loseTitle": "Game Over",
-    "loseText": "Some bugs slipped through. Want to retry or hear the rest directly?",
-    "retryBtn": "Retry",
-    "skipBtn": "Skip, just tell me"
   }
 }};

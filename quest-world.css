@@ -63,7 +63,6 @@ body:not(.is-playing) .mobile-controls, body:not(.is-playing) .hint-banner { vis
 .dialog-box .speaker { font-size: 16px; }
 .dialog-box .speaker-role, .dialog-box .hint { font-size: 12px; }
 .speaker-avatar { border-radius: 13px; }
-.dialog-choice-btn { border-radius: 10px; padding: 13px 17px; font-size: 14px; }
 .interact-prompt { background: #fcf6dd; color: #24452f; border: 1px solid #ffffff80; border-radius: 9px; box-shadow: 0 4px 16px #17352630; padding: 9px 13px; font-size: 13px; font-weight: 600; animation: none; }
 .hint-banner { background: #143c36ef; border: 1px solid #dae9b540; border-radius: 14px; }
 .hint-banner .text { font-size: 14px; line-height: 1.6; }
@@ -79,8 +78,6 @@ body:not(.is-playing) .mobile-controls, body:not(.is-playing) .hint-banner { vis
 .dpad .stick-base { background: #193f3780; border: 1px solid #edffd359; }
 .dpad .stick { background: #dcf0b2b3; border: 1px solid #f4ffde; box-shadow: 0 4px 16px #1c3e3033; }
 .action-btn { background: #dcf0b2e6; color: #254b35; border: 1px solid #edffd3; font-size: 20px; }
-.minigame-overlay { background: #0b2b32c9; backdrop-filter: blur(10px); }
-.mg-panel { background: #193c35; border-color: #ddefb140; border-radius: 20px; }
 #world-direction { position: fixed; z-index: 4; width: 37px; height: 37px; display: none; place-items: center; border: 1px solid #f0f6c873; border-radius: 50%; background: #214d3fdf; color: #f2eab4; box-shadow: 0 5px 20px #0e2e3130; transform: translate(-50%, -50%); pointer-events: none; font-size: 20px; }
 @media (max-width: 700px) {
   .world-brand { top: 22px; left: 22px; font-size: 11px; gap: 9px; }
@@ -106,7 +103,6 @@ body:not(.is-playing) .mobile-controls, body:not(.is-playing) .hint-banner { vis
   .quest-log .quest { font-size: 12px; }
   .dialog-box { bottom: 145px; width: calc(100% - 28px); padding: 17px; }
   .dialog-box .text { font-size: 15px; line-height: 1.65; }
-  .dialog-choice-btn { padding: 12px; font-size: 13px; }
   .interact-prompt { font-size: 12px; }
   .howto-panel { padding: 24px; }
   .howto-item-text, .howto-tips { font-size: 14px; }

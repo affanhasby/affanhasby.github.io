@@ -55,7 +55,7 @@ const globals = {
 globals.window = globals;
 const context = vm.createContext(globals);
 const run = source => vm.runInContext(source, context);
-for (const file of ['quest-i18n.js', 'quest-stockbit-minigame.js', 'quest-city.js', 'quest-experience.js', 'quest-game.js']) {
+for (const file of ['quest-i18n.js', 'quest-city.js', 'quest-experience.js', 'quest-game.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
 }
 globals.GameAudio = new Proxy({}, { get: () => () => {} });
@@ -71,9 +71,7 @@ run("game.keys.add('w'); keyTime.set('w', Date.now()); update(0.05)");
 assert(run('game.player.y < 22 * TILE'), 'movement still advances the player');
 run('resetAllInput()');
 run("startDialog('stockbit-lead')");
-assert.equal(run('game.dialog.mode'), 'stockbit-choice');
-run("handleStockbitChoice('direct')");
-assert.equal(run('game.dialog.lines.length'), 7);
+assert.equal(run('game.dialog.lines.length'), 7, 'Stockbit explains directly, no mini-game');
 run("closeDialog(); ['telkom-prof', 'telkom-id-mgr', 'kb-pm'].forEach(startDialog); closeDialog()");
 run("game.near = {type:'bug', target:bugs[0]}; interact(); closeDialog(); openInfoModal(); closeInfoModal()");
 run('game.player.x=FACT_PEOPLE[0].x*TILE; game.player.y=FACT_PEOPLE[0].z*TILE; update(0.001)');

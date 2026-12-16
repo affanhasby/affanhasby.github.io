@@ -124,8 +124,7 @@ const DEFECTS = [
   { id: 'typo',    key: 'BUG-101', severity: 'trivial',  x: 16.5, y: 24.5 },
   { id: 'clock',   key: 'BUG-102', severity: 'major',    x: 27.5, y: 9.6 },
   { id: 'lamp',    key: 'BUG-103', severity: 'minor',    x: 36,   y: 10.5 },
-  { id: 'texture', key: 'BUG-104', severity: 'major',    x: 45.5, y: 31.8 },
-  { id: 'atm',     key: 'BUG-105', severity: 'critical', x: 8.6,  y: 32.6 }
+  { id: 'atm',     key: 'BUG-104', severity: 'critical', x: 8.6,  y: 32.6 }
 ];
 // After a report, a technician repairs the defect in real time.
 const DEFECT_FIX_MS = 5 * 60 * 1000;
@@ -305,33 +304,35 @@ function update(dt) {
   let bd2 = 999;
   for (const n of NPCS) {
     const d = Math.hypot(n.x * TILE - game.player.x, n.y * TILE - game.player.y);
-    if (d < 44 && d < bd2) { bd2 = d; game.near = { type: 'npc', target: n, label: I('dialog.talk') }; }
+    if (d < 44 && d < bd2) { bd2 = d; game.near = { type: 'npc', target: n, label: questText('dialog.talk') }; }
   }
   for (const b of bugs) {
     if (b.caught) continue;
     const d = Math.hypot(b.px - game.player.x, b.py - game.player.y);
-    if (d < 38 && d < bd2) { bd2 = d; game.near = { type: 'bug', target: b, label: I('dialog.catch') }; }
+    if (d < 38 && d < bd2) { bd2 = d; game.near = { type: 'bug', target: b, label: questText('dialog.catch') }; }
   }
   for (const person of FACT_PEOPLE) {
     const distance = Math.hypot(person.x * TILE - game.player.x, person.z * TILE - game.player.y);
     if (distance < 48 && distance < bd2) {
-      bd2 = distance; game.near = { type: 'fact-person', target: person, label: I('dialog.talk') };
+      bd2 = distance; game.near = { type: 'fact-person', target: person, label: questText('dialog.talk') };
     }
   }
   for (const defect of DEFECTS) {
     if (game.defectsFound.has(defect.id)) continue;
     const distance = Math.hypot(defect.x * TILE - (game.player.x + 10), defect.y * TILE - (game.player.y + 19));
     if (distance < 58 && distance < bd2) {
-      bd2 = distance; game.near = { type: 'defect', target: defect, label: I('dialog.report') };
+      bd2 = distance; game.near = { type: 'defect', target: defect, label: questText('dialog.report') };
     }
   }
   const sd = Math.hypot(SIGNPOST.x * TILE - game.player.x, SIGNPOST.y * TILE - game.player.y);
-  if (sd < 96 && sd < bd2) { bd2 = sd; game.near = { type: 'sign', label: I('dialog.read') }; }
+  if (sd < 96 && sd < bd2) { bd2 = sd; game.near = { type: 'sign', label: questText('dialog.read') }; }
   const pd = Math.hypot((PORTAL.x * TILE + 16) - (game.player.x + 10), (PORTAL.y * TILE + 16) - (game.player.y + 12));
-  if (pd < 32 && pd < bd2) { bd2 = pd; game.near = { type: 'portal', label: I('dialog.enter') }; }
+  if (pd < 32 && pd < bd2) { bd2 = pd; game.near = { type: 'portal', label: questText('dialog.enter') }; }
 }
 
-function I(key) { return window.QuestI18n.t(key); }
+// Not named I: the Crisp chat script leaks a global `I = true`, which used to
+// overwrite this helper and crash the game loop a second after load.
+function questText(key) { return window.QuestI18n.t(key); }
 
 // ===== Sequential quest helpers =====
 function getActiveQuest() { return game.quests.find(q => !q.done); }
@@ -478,10 +479,10 @@ function announceFixes() {
     if (game.defectsAnnounced.has(defect.id) || defectState(defect.id).status !== 'fixed') continue;
     game.defectsAnnounced.add(defect.id);
     game.lastFixToast = Date.now();
-    showAchievement('fixed-' + defect.id, I('defects.labels.fixedToast').replace('{key}', defect.key), I(`defects.${defect.id}.fixed`));
+    showAchievement('fixed-' + defect.id, questText('defects.labels.fixedToast').replace('{key}', defect.key), questText(`defects.${defect.id}.fixed`));
     return;
   }
-  if (game.defectsAnnounced.size === DEFECTS.length) showAchievement('zero-bugs', I('defects.allFixed.title'), I('defects.allFixed.desc'));
+  if (game.defectsAnnounced.size === DEFECTS.length) showAchievement('zero-bugs', questText('defects.allFixed.title'), questText('defects.allFixed.desc'));
 }
 
 function reportDefect(defect) {
@@ -491,8 +492,8 @@ function reportDefect(defect) {
   resetAllInput();
   game.state = 'report';
   if (window.GameAudio) window.GameAudio.questUpdate();
-  const copy = I(`defects.${defect.id}`);
-  const labels = I('defects.labels');
+  const copy = questText(`defects.${defect.id}`);
+  const labels = questText('defects.labels');
   const found = game.defectsFound.size;
   window.QuestExperience.report({
     key: defect.key,
@@ -508,13 +509,13 @@ function reportDefect(defect) {
   }, () => {
     game.state = 'playing';
     resetAllInput();
-    if (found === DEFECTS.length) showAchievement('senior-qa', I('defects.done.title'), I('defects.done.desc'));
+    if (found === DEFECTS.length) showAchievement('senior-qa', questText('defects.done.title'), questText('defects.done.desc'));
   });
 }
 
 function startFactDialog(person) {
   const id = window.QuestI18n.current === 'id';
-  const fact = I(`facts.${person.id}`);
+  const fact = questText(`facts.${person.id}`);
   game.state = 'dialog';
   game.dialog = {
     npcId: person.id, factId: person.id,
@@ -532,13 +533,7 @@ function startDialog(npcId) {
   game.state = 'dialog';
   const npcMeta = NPCS.find(n => n.id === npcId);
 
-  // Special: stockbit-lead offers a choice between mini-game and direct info
-  let lines = data.d;
-  let mode = 'normal';
-  if (npcId === 'stockbit-lead' && data.intro && data.choicePrompt) {
-    lines = [data.intro, data.choicePrompt];
-    mode = 'stockbit-choice';
-  }
+  const lines = data.d;
 
   game.dialog = {
     npcId,
@@ -548,7 +543,6 @@ function startDialog(npcId) {
     avatar: npcMeta?.avatar || '?',
     lines,
     idx: 0, charIdx: 0, lastChar: 0, complete: false,
-    mode,
   };
   if (!game.metNpcs.has(npcId)) {
     game.metNpcs.add(npcId);
@@ -564,74 +558,9 @@ function startDialog(npcId) {
   if (window.GameAudio) window.GameAudio.dialogOpen();
 }
 
-// Render dialog with a custom set of lines (e.g. after mini-game outcome)
-function startCustomDialog(npcId, lines) {
-  const data = window.QuestI18n.t(`npcs.${npcId}`);
-  const npcMeta = NPCS.find(n => n.id === npcId);
-  game.state = 'dialog';
-  game.dialog = {
-    npcId,
-    name: data.name,
-    role: data.role,
-    color: npcMeta?.color || '#c97e8a',
-    avatar: npcMeta?.avatar || '?',
-    lines,
-    idx: 0, charIdx: 0, lastChar: 0, complete: false,
-    mode: 'normal',
-  };
-  if (window.GameAudio) window.GameAudio.dialogOpen();
-}
-
-function handleStockbitChoice(choice) {
-  const d = game.dialog;
-  if (!d) return;
-  const data = window.QuestI18n.t(`npcs.${d.npcId}`);
-  // hide choice UI
-  const choicesEl = document.getElementById('dialog-choices');
-  choicesEl.style.display = 'none';
-  choicesEl.dataset.shown = 'false';
-
-  if (choice === 'game') {
-    closeDialog();
-    game.state = 'minigame'; // freeze main game while mini-game is open
-    // Also clear movement keys so player doesn't keep walking
-    if (typeof clearMovementKeys === 'function') clearMovementKeys();
-    if (window.StockbitMiniGame) {
-      window.StockbitMiniGame.start({
-        facts: data.facts,
-        onComplete: (result) => onStockbitMinigameComplete(result, data),
-      });
-    }
-  } else {
-    // direct path: append remaining info lines and continue
-    d.lines = d.lines.concat(data.facts);
-    d.mode = 'normal';
-    d.idx++; // advance past the choicePrompt to first fact
-    d.charIdx = 0; d.complete = false; d.lastChar = 0;
-  }
-}
-
-function onStockbitMinigameComplete(result, data) {
-  // Always return to playing state. Optionally re-open dialog with outro.
-  game.state = 'playing';
-  if (result.outcome === 'win') {
-    startCustomDialog('stockbit-lead', [data.outroWin || '']);
-  } else if (result.outcome === 'skip') {
-    // show unrevealed facts + outroSkip
-    const caught = result.caught || 0;
-    const remaining = (data.facts || []).slice(caught);
-    const lines = remaining.slice();
-    if (data.outroSkip) lines.push(data.outroSkip);
-    if (lines.length) startCustomDialog('stockbit-lead', lines);
-  }
-  // outcome 'closed' → no re-open; player closed minigame deliberately
-}
-
 function advanceDialog() {
   const d = game.dialog;
   if (!d) return;
-  // Don't advance while waiting for a choice click
-  if (d.mode === 'stockbit-choice' && d.idx === d.lines.length - 1 && d.complete) return;
   const cur = d.lines[d.idx];
   if (!d.complete) { d.charIdx = cur.length; d.complete = true; return; }
   d.idx++;
@@ -696,6 +625,9 @@ function closeInfoModal() {
 function returnToTitle() {
   if (window.GameAudio) window.GameAudio.dialogOpen();
   game.state = 'title';
+  hideGreeter();
+  if (window.QuestWorld3D?.resetGreeter) window.QuestWorld3D.resetGreeter();
+  else setTimeout(showGreeter, 400);
   document.body.classList.remove('is-playing');
   const ts = document.getElementById('title-screen');
   ts.classList.remove('hide');
@@ -727,37 +659,8 @@ function updateUI() {
     av.style.background = d.color;
     document.getElementById('dialog-text').innerHTML = visible + (d.complete ? '' : '<span style="opacity:0.3">▌</span>');
     document.getElementById('dialog-progress').textContent = `${d.idx + 1}/${d.lines.length}`;
-    document.getElementById('dialog-continue').textContent = I('dialog.continue');
+    document.getElementById('dialog-continue').textContent = questText('dialog.continue');
 
-    // Choice buttons (e.g. stockbit-lead game/direct prompt)
-    const choicesEl = document.getElementById('dialog-choices');
-    const hintEl = dialogEl.querySelector('.hint');
-    const isChoiceLine = d.mode === 'stockbit-choice' && d.idx === d.lines.length - 1 && d.complete;
-    if (isChoiceLine) {
-      if (choicesEl.dataset.shown !== 'true') {
-        const data = window.QuestI18n.t(`npcs.${d.npcId}`);
-        choicesEl.innerHTML = '';
-        const btnGame = document.createElement('button');
-        btnGame.className = 'dialog-choice-btn primary';
-        btnGame.innerHTML = data.choiceGame;
-        btnGame.addEventListener('click', () => handleStockbitChoice('game'));
-        const btnDirect = document.createElement('button');
-        btnDirect.className = 'dialog-choice-btn';
-        btnDirect.innerHTML = data.choiceDirect;
-        btnDirect.addEventListener('click', () => handleStockbitChoice('direct'));
-        choicesEl.appendChild(btnGame);
-        choicesEl.appendChild(btnDirect);
-        choicesEl.dataset.shown = 'true';
-      }
-      choicesEl.style.display = 'flex';
-      if (hintEl) hintEl.style.display = 'none';
-    } else {
-      if (choicesEl.dataset.shown === 'true') {
-        choicesEl.style.display = 'none';
-        choicesEl.dataset.shown = 'false';
-      }
-      if (hintEl) hintEl.style.display = '';
-    }
     dialogEl.style.display = 'block';
   } else dialogEl.style.display = 'none';
 
@@ -786,19 +689,19 @@ function updateUI() {
   const ql = document.getElementById('quest-list');
   const totalDone = game.quests.filter(q => q.done).length;
   document.getElementById('quest-progress').textContent = `${totalDone}/${game.quests.length}`;
-  document.getElementById('quest-title').textContent = I('quests.title');
+  document.getElementById('quest-title').textContent = questText('quests.title');
   const activeQ = getActiveQuest();
   const questHTML = game.quests.map(q => {
-    let txt = I(`quests.${q.id}`);
+    let txt = questText(`quests.${q.id}`);
     if (q.target) txt += ` (${q.count}/${q.target})`;
     let cls = q.done ? 'done' : (q === activeQ ? 'active' : 'locked');
     return `<div class="quest ${cls}"><span class="check">${q.done ? '✓' : (q === activeQ ? '▸' : '○')}</span>${txt}</div>`;
   }).join('') + (() => {
     const found = game.defectsFound.size, allFound = found === DEFECTS.length;
     const fixed = DEFECTS.filter(d => defectState(d.id).status === 'fixed').length;
-    const fixedNote = found ? ` · ${I('quests.fixed').replace('{n}', fixed)}` : '';
-    return `<div class="quest-side-label">${I('quests.sideLabel')}</div>` +
-      `<div class="quest side ${allFound ? 'done' : ''}"><span class="check">${allFound ? '✓' : '◇'}</span>${I('quests.defects')} (${found}/${DEFECTS.length})${fixedNote}</div>`;
+    const fixedNote = found ? ` · ${questText('quests.fixed').replace('{n}', fixed)}` : '';
+    return `<div class="quest-side-label">${questText('quests.sideLabel')}</div>` +
+      `<div class="quest side ${allFound ? 'done' : ''}"><span class="check">${allFound ? '✓' : '◇'}</span>${questText('quests.defects')} (${found}/${DEFECTS.length})${fixedNote}</div>`;
   })();
   if (ql.dataset.rendered !== questHTML) {
     ql.innerHTML = questHTML;
@@ -811,7 +714,7 @@ function updateUI() {
     if (d < 100) { zone = b.name; break; }
   }
   document.getElementById('zone-name').textContent = zone;
-  document.getElementById('zone-label').textContent = I('hud.zone');
+  document.getElementById('zone-label').textContent = questText('hud.zone');
 }
 
 function renderInfoModal() {
@@ -824,7 +727,11 @@ function renderInfoModal() {
   document.getElementById('contact-edu').textContent = t('info.contact.edu');
   document.getElementById('info-cta').textContent = t('info.contactBtn');
   document.getElementById('education-value').textContent = t('info.education');
-  document.getElementById('info-cv').textContent = window.QuestI18n.current==='id'?'Lihat CV & peluang kerja':'View CV & opportunities';
+  document.getElementById('info-skills-title').textContent = t('info.skillsTitle');
+  const skills = t('info.skills');
+  document.getElementById('info-skills').innerHTML = Array.isArray(skills)
+    ? skills.map(([k, v]) => `<div class="skill-row"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('') : '';
+  document.getElementById('info-cv').textContent = window.QuestI18n.current==='id'?'Lihat CV Affan':'View Affan’s CV';
 }
 
 function renderTitleScreen() {
@@ -834,6 +741,16 @@ function renderTitleScreen() {
   set('title-subtitle', t('title.subtitle'));
   set('title-start', t('title.start'));
   set('title-howto', t('title.howto') || 'HOW TO PLAY');
+  set('title-resume', t('title.resume'));
+  set('greeter-name', t('greeter.name'));
+  set('greeter-role', t('greeter.role'));
+  setHTML('greeter-text', t('greeter.text'));
+  set('greeter-play-label', t('greeter.play'));
+  set('greeter-play-sub', t('greeter.playSub'));
+  set('greeter-resume-label', t('greeter.resume'));
+  set('greeter-resume-sub', t('greeter.resumeSub'));
+  set('greeter-howto', t('greeter.howto'));
+  placeGreeterBubble();
   set('title-version', t('title.version'));
 
   // Splash text — random pick from i18n splash array, rotates while on title
@@ -963,7 +880,11 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (game.state === 'title') {
-    if (k === 'enter' || k === ' ') { startGame(); e.preventDefault(); }
+    // The bubble's own buttons handle Enter; before it appears, any key skips the walk.
+    const bubble = document.getElementById('greeter-bubble');
+    if (bubble?.hidden) window.QuestWorld3D?.skipGreeter?.();
+    else if (k === '1') startGame();
+    else if (k === '2') document.getElementById('greeter-resume')?.click();
     return;
   }
   if (game.state === 'info') { if (k === 'escape' || k === 'e') closeInfoModal(); return; }
@@ -971,12 +892,6 @@ window.addEventListener('keydown', e => {
   if (k === 'escape') {
     const ht = document.getElementById('howto-modal');
     if (ht && ht.style.display !== 'none') { closeHowToPlay(); return; }
-  }
-  if (game.state === 'minigame') {
-    if (k === 'escape') {
-      if (window.StockbitMiniGame) window.StockbitMiniGame.close('closed');
-    }
-    return;
   }
   if (game.state === 'dialog') {
     if (k === 'enter' || k === ' ' || k === 'e') { advanceDialog(); e.preventDefault(); }
@@ -1099,19 +1014,114 @@ function setupJoystick() {
 // ===== Loop =====
 let lastT = 0;
 function loop(t) {
+  // Schedule the next frame first, so one failing frame can't freeze the world.
+  requestAnimationFrame(loop);
   const dt = Math.min(0.05, (t - lastT) / 1000);
   lastT = t;
-  window.QuestCity.update(dt,
-    game.state === 'title' ? null : { x: (game.player.x+10) / TILE, z: (game.player.y+19) / TILE },
-    game.dialog?.factId, game.state === 'celebration');
-  update(dt);
-  render();
-  updateUI();
-  requestAnimationFrame(loop);
+  try {
+    window.QuestCity.update(dt,
+      game.state === 'title' ? null : { x: (game.player.x+10) / TILE, z: (game.player.y+19) / TILE },
+      game.dialog?.factId, game.state === 'celebration');
+    update(dt);
+    render();
+    updateUI();
+  } catch (error) {
+    if (!loop.reported) { loop.reported = true; console.error('Frame failed; continuing.', error); }
+  }
 }
 
 // ===== Public API =====
+// ===== Title greeter: the 3D guide walks up, then this bubble offers the choice =====
+// Where the big title text actually is (text extents, not its full-width boxes).
+function titleTextRects() {
+  return [...document.querySelectorAll('#title-screen .world-eyebrow, #title-screen .title-3d-line, #title-screen .title-subtitle-3d')]
+    .map(el => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect(); })
+    .filter(r => r.width && r.height);
+}
+
+// Places the bubble next to the guide without ever covering the title: above
+// the head, else left or right of it. If no spot is free (short screens), the
+// title fades out while the guide is talking.
+function placeGreeterBubble() {
+  const bubble = document.getElementById('greeter-bubble');
+  const screen = document.getElementById('title-screen');
+  if (!bubble || bubble.hidden || !screen) return;
+  const anchor = window.QuestWorld3D?.greeterAnchor?.();
+  const narrow = innerWidth / innerHeight < 0.9;
+  const header = [...document.querySelectorAll('#title-screen .world-brand, #title-screen .title-lang')]
+    .map(el => el.getBoundingClientRect().bottom).filter(Number.isFinite);
+  const w = bubble.offsetWidth, h = bubble.offsetHeight, pad = 12, gap = 18;
+  const top = Math.max(76, ...header.map(b => b + 16));
+  const clampX = x => Math.max(pad, Math.min(innerWidth - w - pad, x));
+  const clampY = y => Math.max(top, Math.min(innerHeight - h - pad, y));
+  const spots = [];
+  if (anchor) {
+    const r = anchor.r || 40;
+    spots.push({ tail: 'down', x: clampX(anchor.x - w / 2), y: anchor.y - h - gap, ok: anchor.y - h - gap >= top });
+    if (!narrow) {
+      const left = anchor.x - r - gap - w, right = anchor.x + r + gap;
+      spots.push({ tail: 'right', x: left, y: clampY(anchor.y - h * 0.4), ok: left >= pad });
+      spots.push({ tail: 'left', x: right, y: clampY(anchor.y - h * 0.4), ok: right + w <= innerWidth - pad });
+    }
+  } else spots.push({ tail: '', x: clampX((innerWidth - w) / 2), y: clampY(innerHeight * 0.3), ok: true });
+  const titles = narrow ? [] : titleTextRects();
+  const hitsTitle = p => titles.some(t => p.x < t.right + 20 && p.x + w > t.left - 20 && p.y < t.bottom + 12 && p.y + h > t.top - 12);
+  const spot = spots.find(p => p.ok && !hitsTitle(p)) || spots.find(p => p.ok) || { ...spots[0], y: clampY(spots[0].y) };
+  screen.classList.toggle('title-yield', !narrow && hitsTitle(spot));
+  bubble.style.left = spot.x + 'px'; bubble.style.top = spot.y + 'px';
+  if (anchor) bubble.style.setProperty('--tail', (spot.tail === 'down' ? anchor.x - spot.x : anchor.y - spot.y) + 'px');
+  for (const t of ['down', 'right', 'left']) bubble.classList.toggle('tail-' + t, spot.tail === t);
+}
+
+function showGreeter() {
+  if (game.state !== 'title') return;
+  const bubble = document.getElementById('greeter-bubble');
+  if (!bubble) return;
+  if (!bubble.hidden) { placeGreeterBubble(); return; }
+  bubble.hidden = false;
+  document.getElementById('title-screen').classList.add('greeting');
+  placeGreeterBubble();
+  requestAnimationFrame(() => bubble.classList.add('show'));
+  typeGreeterText();
+  if (window.GameAudio) window.GameAudio.dialogOpen?.();
+  if (document.activeElement === document.body) document.getElementById('greeter-play')?.focus({ preventScroll: true });
+}
+
+// Types the greeting like the in-game dialog, then reveals the choices.
+function typeGreeterText() {
+  const el = document.getElementById('greeter-text');
+  const bubble = document.getElementById('greeter-bubble');
+  if (!el || !bubble) return;
+  const html = window.QuestI18n.t('greeter.text');
+  const plain = html.replace(/<[^>]+>/g, '');
+  clearInterval(window._greeterType);
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) { el.innerHTML = html; bubble.classList.add('typed'); return; }
+  bubble.classList.remove('typed');
+  el.style.minHeight = el.offsetHeight + 'px';
+  let i = 0;
+  el.textContent = '';
+  window._greeterType = setInterval(() => {
+    i += 2;
+    if (i >= plain.length) {
+      clearInterval(window._greeterType);
+      el.innerHTML = html; el.style.minHeight = '';
+      bubble.classList.add('typed');
+      return;
+    }
+    el.textContent = plain.slice(0, i);
+  }, 18);
+}
+
+function hideGreeter() {
+  clearInterval(window._greeterType);
+  const bubble = document.getElementById('greeter-bubble');
+  if (bubble) { bubble.hidden = true; bubble.classList.remove('show'); }
+  document.getElementById('title-screen')?.classList.remove('greeting', 'title-yield');
+}
+
 function startGame() {
+  hideGreeter();
   game.state = 'playing';
   document.body.classList.add('is-playing');
   game.startTime = Date.now();
@@ -1131,6 +1141,7 @@ function setLanguage(lang) {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-lang-btn]').forEach(b => b.classList.toggle('active', b.dataset.langBtn === lang));
   renderTitleScreen();
+  if (document.getElementById('greeter-bubble')?.hidden === false) typeGreeterText();
   if (game.state === 'info') renderInfoModal();
 }
 
@@ -1186,11 +1197,19 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('resize', applyTouchMode);
 
   Promise.resolve(window.QuestWorldReady).then(() => {
-    if (!window.QuestWorld3D) showWorldUnavailable();
+    if (!window.QuestWorld3D) { showWorldUnavailable(); showGreeter(); }
   });
+  // The title buttons are gone, so the choice must always appear: tapping skips
+  // the guide's walk, and a slow or hidden tab still gets the bubble.
+  document.getElementById('title-screen')?.addEventListener('pointerdown', () => window.QuestWorld3D?.skipGreeter?.());
+  setTimeout(showGreeter, 7000);
 
-  renderTitleScreen();
+  // The resume page links back with ?lang=id so the language carries over.
+  if (/[?&]lang=id(&|$)/.test(window.location?.search || '')) setLanguage('id');
+  else renderTitleScreen();
   setupJoystick();
+  window.addEventListener('greeter:arrived', showGreeter);
+  window.addEventListener('resize', placeGreeterBubble);
   setupActionBtn();
 });
 

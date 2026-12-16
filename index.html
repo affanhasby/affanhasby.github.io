@@ -20,8 +20,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="quest.css?v=6" />
-<link rel="stylesheet" href="quest-world.css?v=4" />
+<link rel="stylesheet" href="quest.css?v=18" />
+<link rel="stylesheet" href="quest-world.css?v=5" />
 
 <!-- Crisp Chat (hidden by default, opened from Park Signpost CTA) -->
 <style>
@@ -57,6 +57,12 @@
         window.QuestGame.closeInfoModal();
         window._suppressCrispHide = false;
       }
+      // If Crisp is blocked (ad blockers) or still loading, fall back to email.
+      if (!(window.$crisp && window.$crisp.is)) {
+        var mail = document.querySelector('#contact-email-value a');
+        if (mail) window.location.href = mail.href;
+        return;
+      }
       window.$crisp.push(["do", "chat:show"]);
       window.$crisp.push(["do", "chat:open"]);
     } catch (e) { /* no-op */ }
@@ -81,14 +87,31 @@
     <div class="title-subtitle-3d" id="title-subtitle">Explore. Talk. Discover.</div>
   </div>
 
-  <div class="title-actions">
-    <button class="title-btn primary" onclick="QuestGame.startGame()" id="title-start">MULAI PETUALANGAN</button>
-    <button class="title-btn" onclick="QuestGame.openHowToPlay()" id="title-howto">HOW TO PLAY</button>
-  </div>
 
   <div class="title-lang title-lang-3d">
     <button data-lang-btn="id" onclick="QuestGame.setLanguage('id')">BAHASA INDONESIA</button>
     <button data-lang-btn="en" class="active" onclick="QuestGame.setLanguage('en')">ENGLISH</button>
+  </div>
+
+  <div class="greeter-bubble" id="greeter-bubble" role="dialog" aria-labelledby="greeter-name" aria-describedby="greeter-text" hidden>
+    <div class="greeter-head">
+      <div class="greeter-avatar" aria-hidden="true">a.</div>
+      <div>
+        <div class="greeter-name" id="greeter-name">Guide</div>
+        <div class="greeter-role" id="greeter-role">Career District</div>
+      </div>
+      <span class="greeter-live" aria-hidden="true"></span>
+    </div>
+    <p class="greeter-text" id="greeter-text">Hi! Welcome to Affan’s Career District.</p>
+    <div class="greeter-choices">
+      <button type="button" class="greeter-choice primary" id="greeter-play" onclick="QuestGame.startGame()">
+        <kbd aria-hidden="true">1</kbd><span class="gc-body"><span class="gc-label" id="greeter-play-label">Show me around</span><span class="gc-sub" id="greeter-play-sub">Play · ~5 min</span></span><span class="gc-arrow" aria-hidden="true">↗</span>
+      </button>
+      <a class="greeter-choice" id="greeter-resume" href="resume.html">
+        <kbd aria-hidden="true">2</kbd><span class="gc-body"><span class="gc-label" id="greeter-resume-label">View the resume</span><span class="gc-sub" id="greeter-resume-sub">Read · 1 min</span></span><span class="gc-arrow" aria-hidden="true">→</span>
+      </a>
+    </div>
+    <button type="button" class="greeter-howto" id="greeter-howto" onclick="QuestGame.openHowToPlay()">How to play</button>
   </div>
 
   <div class="title-version" id="title-version">v1.0</div>
@@ -98,7 +121,7 @@
 <!-- How to Play modal -->
 <div id="howto-modal" class="howto-modal" style="display:none">
   <div class="howto-panel">
-    <button class="howto-close" onclick="QuestGame.closeHowToPlay()">[ESC]</button>
+    <button class="howto-close modal-x" onclick="QuestGame.closeHowToPlay()" aria-label="Close"><span aria-hidden="true">✕</span><span class="close-key" aria-hidden="true">ESC</span></button>
     <div class="howto-label">▸ HOW TO PLAY</div>
     <h2 class="howto-title" id="howto-title">Cara Bermain</h2>
 
@@ -185,7 +208,6 @@
     </div>
   </div>
   <div id="dialog-text" class="text"></div>
-  <div id="dialog-choices" class="dialog-choices" style="display:none"></div>
   <div class="hint">
     <span><span id="dialog-progress"></span> · [E] <span id="dialog-continue">continue</span></span>
     <span class="arrow">▾</span>
@@ -226,16 +248,17 @@
 <!-- Info modal -->
 <div id="info-modal" class="info-modal" style="display:none">
   <div class="panel">
-    <button class="close" onclick="QuestGame.closeInfoModal()">[ESC]</button>
+    <button class="close modal-x" onclick="QuestGame.closeInfoModal()" aria-label="Close"><span aria-hidden="true">✕</span><span class="close-key" aria-hidden="true">ESC</span></button>
     <div class="label" id="info-label">▸ District Information Kiosk</div>
     <div class="name">Affan Hasby</div>
-    <div class="role">Sr. Software Quality Assurance · Jakarta, Indonesia</div>
+    <div class="role">QA Lead · Senior QA Engineer · Jakarta, Indonesia</div>
     <div class="summary" id="info-summary"></div>
     <div class="contact-row"><span class="k" id="contact-email">Email</span><span class="v" id="contact-email-value">—</span></div>
     <div class="contact-row"><span class="k" id="contact-linkedin">LinkedIn</span><span class="v" id="contact-linkedin-value">—</span></div>
     <div class="contact-row"><span class="k" id="contact-origin">Origin</span><span class="v">Boyolali, Jawa Tengah</span></div>
     <div class="contact-row"><span class="k" id="contact-edu">Education</span><span class="v" id="education-value">Master of Business Administration · Bachelor of Computer Science · Telkom University</span></div>
-    <button type="button" class="cta info-cv" id="info-cv" onclick="QuestGame.openCV()">View CV & opportunities</button>
+    <div class="skills-block"><div class="skills-title" id="info-skills-title">Skills</div><div id="info-skills"></div></div>
+    <button type="button" class="cta info-cv" id="info-cv" onclick="QuestGame.openCV()">View Affan’s CV</button>
     <button type="button" class="cta" id="info-cta" onclick="window.openCrispChat()">CONTACT AFFAN</button>
   </div>
 </div>
@@ -271,14 +294,13 @@
   <button class="action-btn" id="action-btn">E</button>
 </div>
 
-<script src="quest-i18n.js?v=11"></script>
+<script src="quest-i18n.js?v=20"></script>
 <script src="quest-audio.js?v=12"></script>
-<script src="quest-stockbit-minigame.js?v=5"></script>
 <script src="quest-city.js?v=5"></script>
-<script src="quest-experience.js?v=7"></script>
-<script src="quest-game.js?v=15"></script>
+<script src="quest-experience.js?v=10"></script>
+<script src="quest-game.js?v=26"></script>
 <!-- Classic bundle also works when this page is opened directly via file://. -->
-<script src="quest-world.bundle.js?v=10"></script>
+<script src="quest-world.bundle.js?v=17"></script>
 </body>
 </html>
 
