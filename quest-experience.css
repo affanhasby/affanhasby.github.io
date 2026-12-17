@@ -56,3 +56,20 @@
 .bug-report-view .career-actions{margin-top:18px}.bug-report-view .career-actions>*{flex:1}
 @media(max-width:760px){.bug-report-view .experience-panel{padding:24px 20px 20px}.bug-report-view .experience-panel h2{font-size:25px}.bug-compare{grid-template-columns:1fr}}
 .bug-note{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:#e8d28c1a;border:1px solid #e8d28c40;color:#f1e6bd;font-size:13px;line-height:1.5}
+/* Phones: one slim row of small icons, so the city stays visible. The brand chip
+   goes (the title screen already shows it); the test-run chip takes its place. */
+@media(max-width:700px){
+.hud-top{top:max(10px,env(safe-area-inset-top));left:10px;right:10px;justify-content:flex-end}
+.hud-top>.hud-cluster:first-child{display:none}
+.hud-cluster{gap:6px}
+.hud-top .icon-btn{width:34px;height:34px;min-height:0;border-radius:10px}
+.quick-info{padding:0!important}.quick-info span:first-child{font-size:16px}
+.music-button{width:34px!important;padding:0!important;justify-content:center}.audio-label{display:none}
+.hud-top .lang-toggle{padding:2px;border-radius:10px}.hud-top .lang-toggle button{min-height:28px;padding:2px 8px;font-size:11px}
+.quest-log{top:max(10px,env(safe-area-inset-top));left:10px;right:auto;max-width:calc(100vw - 198px)!important;border-radius:12px}
+.quest-log .header{padding:9px 10px;gap:6px}.quest-log .header>*{min-width:0}
+.quest-log .header .title{font-size:10px;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.quest-log .header .title::before{flex:none}
+.quest-log .header .progress{font-size:10px}
+.quest-log:not(.minimized){top:calc(max(10px,env(safe-area-inset-top)) + 42px);right:10px;max-width:none!important}
+}
