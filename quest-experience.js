@@ -1,4 +1,4 @@
-/* Career popup and completion passport. Works from file:// with local assets. */
+/* Career popup and the mission's final test report. Works from file:// with local assets. */
 (function () {
   let active=null, onClose=null, previousFocus=null;
   const copy={
@@ -7,13 +7,13 @@
       coverage:'test coverage',mba:'MBA · GPA 4.00/4.00',
       proof:'Experience that connects the dots',items:['Building the QA function, a 6-member team, and web and Android automation from scratch as QA Lead at a financial company.','Led a 7-member QA team at Stockbit through weekly releases and owned every go/no-go call, with ~89% DDP.','Automated ~90% of API contracts in Ruby and ran load tests and OTP brute-force testing.','Coordinated digital banking initiatives at KB Bukopin and supported product research at CXO – CT Corp.'],resume:'1-minute resume',
       download:'Download CV · PDF',contact:'Let’s talk',preview:'Read the full CV',back:'Back to highlights',close:'Back to the district',
-      finish:'DISTRICT EXPLORER',finishTitle:'Every great product starts with people.',finishBody:'You’ve explored the experience, met the people, and helped bring this district to life. Thank you for getting to know Affan. The next chapter could be one we build together.',missions:'missions completed',stories:'stories discovered',continue:'Keep exploring',cv:'View Affan’s CV'},
+      finish:'DISTRICT EXPLORER',finishTitle:'Every great product starts with people.',finishBody:'You’ve explored the experience, met the people, and helped bring this district to life. Thank you for getting to know Affan. The next chapter could be one we build together.',missions:'missions completed',stories:'stories discovered',continue:'Keep exploring',cv:'View Affan’s CV',fin:{badge:'ALL GREEN · v5.0.0 LIVE IN PRODUCTION',title:'You shipped v5.0.0 to production in {time}.',body:'Not one bug reached users. That’s my job every week. I’m Affan: 5 years in Software Quality Assurance at financial companies, an MBA with a 4.00 GPA, and a QA function I’m building from scratch, where AI agents, Playwright and Appium automation, and documentation work as one, just like you saw.',bugs:'bugs caught in dev',time:'dev to production',green:'regression green',cv:'View Affan’s CV',talk:'Talk to Affan',again:'Play again',keep:'Look around'}},
     id:{open:'TERBUKA UNTUK PELUANG KARIER',title:'Siap berkarya bersama tim Anda.',intro:'Affan Hasby · QA Lead · Senior QA Engineer · Fintech',
       body:'Saya membantu aplikasi trading saham rilis dengan aman. Saya memimpin tim QA, memegang release decision, dan membangun test automation dari nol. Latar Computer Science dan MBA membantu saya menghubungkan kualitas dengan kebutuhan bisnis.',
       coverage:'test coverage',mba:'MBA · IPK 4,00/4,00',
       proof:'Pengalaman yang bisa saya bawa ke tim Anda',items:['Membangun QA function, tim 6 orang, serta automation web dan Android dari nol sebagai QA Lead di sebuah perusahaan keuangan.','Memimpin 7 orang tim QA di Stockbit dengan weekly release dan memegang setiap keputusan go/no-go, dengan DDP sekitar 89%.','Automation ~90% API contract dengan Ruby, serta load test dan brute-force testing pada OTP.','Mengoordinasikan project digital banking di KB Bukopin dan mendukung riset produk di CXO – CT Corp.'],resume:'Resume (English)',
       download:'Unduh CV · PDF',contact:'Mari berdiskusi',preview:'Baca CV lengkap',back:'Kembali ke ringkasan',close:'Kembali ke kawasan',
-      finish:'SEMUA MISI SELESAI',finishTitle:'Satu kawasan ikut merayakan!',finishBody:'Terima kasih sudah mengenal Affan lebih dekat. Nikmati perayaannya, atau lanjut jalan-jalan!',missions:'misi selesai',stories:'cerita ditemukan',continue:'Lanjut menjelajah',cv:'Lihat CV Affan'}
+      finish:'SEMUA MISI SELESAI',finishTitle:'Satu kawasan ikut merayakan!',finishBody:'Terima kasih sudah mengenal Affan lebih dekat. Nikmati perayaannya, atau lanjut jalan-jalan!',missions:'misi selesai',stories:'cerita ditemukan',continue:'Lanjut menjelajah',cv:'Lihat CV Affan',fin:{badge:'SEMUA HIJAU · v5.0.0 LIVE DI PRODUCTION',title:'Kamu merilis v5.0.0 ke production dalam {time}.',body:'Tidak ada satu bug pun yang sampai ke pengguna. Itu pekerjaanku setiap minggu. Aku Affan: 5 tahun di Software Quality Assurance perusahaan keuangan, MBA dengan IPK 4.00, dan sedang membangun fungsi QA dari nol, tempat AI agent, automation Playwright dan Appium, serta dokumentasi bekerja jadi satu, persis seperti yang kamu lihat.',bugs:'bug ketangkap di dev',time:'dev ke production',green:'regression hijau',cv:'Lihat CV Affan',talk:'Ngobrol dengan Affan',again:'Main lagi',keep:'Lihat-lihat kota'}}
   };
   const t=()=>copy[window.QuestI18n.current]||copy.en;
   function shell(kind,title,body,callback){
@@ -44,42 +44,18 @@
     });
     el.querySelector('.career-contact').addEventListener('click',()=>{close();window.openCrispChat?.();});
   }
-  function celebrate(stats,callback,onCV){
-    const c=t();const el=shell('celebration-view',c.finishTitle,`
-      <div class="passport-stamp" aria-hidden="true">✦</div><div class="opportunity-badge">${c.finish}</div>
-      <h2 id="experience-title">${c.finishTitle}</h2><p class="career-intro">${c.finishBody}</p>
-      <div class="passport-counts"><span><b>${stats.missions}/${stats.missions}</b>${c.missions}</span><span><b>${stats.stories}/9</b>${c.stories}</span></div>
-      <div class="career-actions"><button class="experience-primary final-cv">${c.cv} ↗︎</button><button class="experience-secondary final-continue">${c.continue}</button></div>`,callback);
+  // End of the mission: the test report doubles as Affan's summary.
+  function finale(stats,onCV,callback){
+    const c=t().fin;const el=shell('celebration-view finale-view',c.title,`
+      <div class="passport-stamp" aria-hidden="true">✓</div><div class="opportunity-badge">${c.badge}</div>
+      <h2 id="experience-title">${c.title.replace('{time}',stats.time)}</h2><p class="career-intro">${c.body}</p>
+      <div class="passport-counts"><span><b>${stats.bugs}/${stats.bugs}</b>${c.bugs}</span><span><b>${stats.time}</b>${c.time}</span><span><b>100%</b>${c.green}</span></div>
+      <div class="career-actions"><button class="experience-primary final-cv">${c.cv} ↗︎</button><button class="experience-secondary final-talk">${c.talk} ↗︎</button></div>
+      <div class="career-actions minor"><button class="experience-link final-again">↻ ${c.again}</button><button class="experience-link final-continue">${c.keep}</button></div>`,callback);
     el.querySelector('.final-continue').addEventListener('click',()=>close());
-    el.querySelector('.final-cv').addEventListener('click',()=>{close();onCV();});
+    el.querySelector('.final-again').addEventListener('click',()=>location.reload());
+    el.querySelector('.final-talk').addEventListener('click',()=>{close();window.openCrispChat?.();});
+    el.querySelector('.final-cv').addEventListener('click',()=>{close(false);onCV();});
   }
-  // Bug ticket for the exploratory-testing side quest. All copy arrives translated.
-  function report(bug,callback){
-    const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[ch]);
-    const l=bug.labels;
-    const el=shell('bug-report-view',bug.title,`
-      <div class="bug-ticket">
-        <div class="bug-ticket-head"><span class="bug-key">${esc(bug.key)}</span><span class="bug-sev sev-${esc(bug.severity)}">${esc(bug.severityLabel)}</span></div>
-        <h2 id="experience-title">${esc(bug.title)}</h2>
-        <div class="bug-field"><h3>${esc(l.steps)}</h3><ol>${bug.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol></div>
-        <div class="bug-compare">
-          <div class="bug-field"><h3>${esc(l.expected)}</h3><p>${esc(bug.expected)}</p></div>
-          <div class="bug-field actual"><h3>${esc(l.actual)}</h3><p>${esc(bug.actual)}</p></div>
-        </div>
-        ${bug.note?`<p class="bug-note">🔧 ${esc(bug.note)}</p>`:''}
-        <div class="bug-footer"><span class="bug-stamp">${esc(l.reported)}</span><span class="bug-progress">${esc(bug.progress)}</span></div>
-        <div class="career-actions"><button class="experience-primary bug-continue">${esc(l.continue)}</button></div>
-      </div>`,callback);
-    el.querySelector('.bug-continue').addEventListener('click',()=>close());
-    el.querySelector('.bug-continue').focus();
-  }
-  document.addEventListener('keydown',event=>{
-    if(!active)return;
-    if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();close();return;}
-    if(event.key!=='Tab')return;
-    const focusable=[...active.querySelectorAll('button,a[href]')];const first=focusable[0],last=focusable[focusable.length-1];
-    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
-    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
-  });
-  window.QuestExperience={openCV,celebrate,report,close};
+  window.QuestExperience={openCV,finale,close};
 })();

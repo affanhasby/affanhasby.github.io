@@ -17,7 +17,7 @@ function element(key) {
   if (elements.has(key)) return elements.get(key);
   const classes = new Set();
   const e = {
-    style: { display: 'none' }, dataset: {}, children: [], textContent: '', innerHTML: '',
+    style: { display: 'none', setProperty() {} }, dataset: {}, children: [], textContent: '', innerHTML: '',
     classList: {
       add: (...names) => names.forEach(n => classes.add(n)),
       remove: (...names) => names.forEach(n => classes.delete(n)),
@@ -60,52 +60,70 @@ for (const file of ['quest-i18n.js', 'quest-city.js', 'quest-experience.js', 'qu
 }
 globals.GameAudio = new Proxy({}, { get: () => () => {} });
 for (const callback of listeners.get('DOMContentLoaded') || []) callback();
-assert.equal(run('game.quests.length'), 6);
-globals.QuestGame.openHowToPlay();
-for (const callback of listeners.get('keydown')) callback({ key: 'Escape', preventDefault() {} });
-assert.equal(element('howto-modal').style.display, 'none', 'ESC closes help from the title');
+// The mission: deploy intro → walk tutorial → AI scan → five fixes → regression → finale.
+assert.equal(run('game.state'), 'title');
 globals.QuestGame.startGame();
-assert.equal(run('game.state'), 'playing');
+assert.equal(run('game.state'), 'intro', 'Play opens with the deploy intro');
 assert(element('body').classList.contains('is-playing'));
-run("game.keys.add('w'); keyTime.set('w', Date.now()); update(0.05)");
-assert(run('game.player.y < 22 * TILE'), 'movement still advances the player');
+run('endIntro()');
+assert.equal(run('game.state'), 'dialog', 'Affan introduces the release on a full dialog screen');
+assert.equal(run('story.key'), 'intro');
+run('while (story) advanceStory()');
+assert.equal(run('game.state'), 'playing');
+assert.equal(run('game.step'), 'move');
+assert(run('game.chaosStart > 0'), 'the release breaks the city');
+assert(run('game.guide.visible'), 'Affan appears beside the player');
+run("game.keys.add('w'); keyTime.set('w', Date.now()); for (let i = 0; i < 10; i++) update(0.05)");
+assert(run('game.player.y < 23 * TILE'), 'movement still advances the player');
+assert.equal(run('game.step'), 'to-ai', 'walking completes the movement tutorial');
 run('resetAllInput()');
-run("startDialog('stockbit-lead')");
-assert.equal(run('game.dialog.lines.length'), 7, 'Stockbit explains directly, no mini-game');
-run("closeDialog(); ['telkom-prof', 'telkom-id-mgr', 'kb-pm'].forEach(startDialog); closeDialog()");
-run("game.near = {type:'bug', target:bugs[0]}; interact(); closeDialog(); openInfoModal(); closeInfoModal()");
-run('game.player.x=FACT_PEOPLE[0].x*TILE; game.player.y=FACT_PEOPLE[0].z*TILE; update(0.001)');
-assert.equal(run('game.factsCollected'), 0, 'walking past a citizen never collects a fact');
-assert.equal(run('game.near.type'), 'fact-person', 'a nearby citizen offers conversation');
-run('interact(); closeDialog()');
-assert.equal(run('game.factsCollected'), 0, 'abandoning a conversation does not count');
-run('FACT_PEOPLE.slice(0,3).forEach(p => { startFactDialog(p); while(game.dialog) advanceDialog(); })');
-assert.equal(run('game.factsCollected'), 3);
-run('startFactDialog(FACT_PEOPLE[0]); while(game.dialog) advanceDialog()');
-assert.equal(run('game.factsCollected'), 3, 'repeating a story does not add quest progress');
-assert(!run('game.quests.find(q=>q.id==="q7").done'), 'construction stays unfinished until CV interaction');
-run("startDialog('construction-guide'); closeDialog()");
-assert(!run('game.quests.find(q=>q.id==="q7").done'), 'abandoning construction dialogue does not complete it');
-run("startDialog('construction-guide'); while(game.dialog)advanceDialog()");
-assert.equal(run('game.state'),'cv');
-assert(element('body').classList.contains('experience-open'));
-assert(run('game.quests.every(q => q.done)'), 'all six quests can complete');
-run('QuestExperience.close(); update(.01)');
-assert.equal(run('game.state'),'celebration');
-assert(run('game.celebrationSeen'));
-run('QuestExperience.close(); update(.01)');
-assert.equal(run('game.state'),'playing','celebration only opens once');
+run('game.player.x = SITES[0].x*TILE-10; game.player.y = SITES[0].y*TILE-19+10; update(0.016)');
+assert.notEqual(run('game.near?.type'), 'site', 'bugs stay hidden until the AI scan');
+run('game.player.x = SYSTEMS[0].x*TILE-10; game.player.y = SYSTEMS[0].y*TILE-19+40; update(0.016)');
+assert.equal(run('game.near?.target?.id'), 'ai');
+run('interact()');
+assert.equal(run('game.step'), 'scan');
+assert.notEqual(run("healTime('ai')"), null);
+run('game.guide.hold = 0; update(0.016)');
+assert.equal(run('game.step'), 'hunt');
+assert(run('SITES.includes(game.target)'), 'Affan heads to a bug');
+assert(run('game.guide.path.length > 0'));
+run('game.player.x = SYSTEMS[1].x*TILE-10; game.player.y = SYSTEMS[1].y*TILE-19+40; update(0.016)');
+assert.equal(run('game.near'), null, 'regression waits for every bug');
+run("SITES.forEach(site => { game.player.x = site.x*TILE-10; game.player.y = site.y*TILE-19+10; update(0.016); if (game.near?.type !== 'site') throw new Error('no fix prompt at ' + site.id); interact(); if (game.state !== 'fixing') throw new Error('tests did not start'); game.fixing.start -= FIX_MS; update(0.016); openStory(site.id, () => nextObjective(false)); if (game.state !== 'dialog') throw new Error('no story at ' + site.id); while (story) advanceStory(); })");
+assert.equal(run('fixedCount()'), 6, 'every bug can be fixed');
+assert.equal(run('game.step'), 'to-regress');
+// Affan's routes never pass through a building.
+run("globalThis.routeOk = true; for (const site of SITES) { game.guide.x = 28; game.guide.y = 22; guideTo(site.x + 1.3, site.y + 0.3); let prev = {x: game.guide.x, y: game.guide.y}; for (const p of game.guide.path) { for (let t = 0; t <= 1; t += 0.05) { const x = prev.x + (p.x - prev.x) * t, y = prev.y + (p.y - prev.y) * t; if (buildingMask[Math.floor(x) + ',' + Math.floor(y)]) routeOk = false; } prev = p; } }");
+assert(run('routeOk'), 'guide routes avoid buildings');
+run('game.player.x = SYSTEMS[1].x*TILE-10; game.player.y = SYSTEMS[1].y*TILE-19+40; update(0.016)');
+assert.equal(run('game.near?.target?.id'), 'auto');
+run('interact()');
+assert.equal(run('game.step'), 'to-deploy', 'a green regression leads to the production deploy');
+assert.notEqual(run("healTime('auto')"), null);
+run('game.player.x = DEPLOY.x*TILE-10; game.player.y = DEPLOY.y*TILE-19+10; update(0.016)');
+assert.equal(run('game.near?.type'), 'deploy');
+run('interact()');
+assert.equal(run('game.state'), 'deploying');
+run("game.heal.set('deploy', performance.now()); game.state = 'celebration'; openStory('final', openFinale); while (story) advanceStory()");
+assert(element('body').classList.contains('experience-open'), 'the finale report opens');
+run('QuestExperience.close()');
+assert.equal(run('game.state'), 'playing');
+assert.equal(run('game.step'), 'free');
+run('openInfoModal(); closeInfoModal()');
 globals.QuestGame.setLanguage('id');
 assert.equal(element('html').lang, 'id');
-run('returnToTitle()');
-assert(!element('body').classList.contains('is-playing'));
-assert(run('game.quests.every(q => q.done)'), 'portal preserves session progress');
+assert.match(run("questText('mission.dialog.stockbit.pages')[0]"), /Stockbit/);
+assert.match(run("siteCard('kb-bank').role"), /IT Project Manager/);
+assert.equal(run("questText('mission.role')"), 'Software Quality Assurance');
+assert(run("SITES.every(s => questText('mission.dialog.' + s.id + '.pages').length >= 3)"), 'every company has a multi-page story');
+globals.QuestGame.setLanguage('en');
 
 // Citizens stop to talk, traffic yields and queues, and all routes stay on site.
-run('globalThis.storyBefore = {x:FACT_PEOPLE[3].x,z:FACT_PEOPLE[3].z}; QuestCity.update(0.05, storyBefore, FACT_PEOPLE[3].id)');
-assert.equal(run('FACT_PEOPLE[3].x'), run('storyBefore.x'));
-assert.equal(run('FACT_PEOPLE[3].z'), run('storyBefore.z'));
-assert.equal(run('FACT_PEOPLE[3].moving'), false);
+run('globalThis.storyBefore = {x:QuestCity.stories[3].x,z:QuestCity.stories[3].z}; QuestCity.update(0.05, storyBefore, QuestCity.stories[3].id)');
+assert.equal(run('QuestCity.stories[3].x'), run('storyBefore.x'));
+assert.equal(run('QuestCity.stories[3].z'), run('storyBefore.z'));
+assert.equal(run('QuestCity.stories[3].moving'), false);
 run('globalThis.vehicle = QuestCity.traffic[1]; globalThis.yieldPoint = QuestCity.onRoad(vehicle.distance + vehicle.direction * 1.8, vehicle.direction * 0.62); QuestCity.update(0.05,yieldPoint)');
 assert.equal(run('vehicle.velocity'), 0, 'vehicles yield before crossing the player');
 for(const kind of ['car','motorbike']) {
@@ -196,6 +214,6 @@ async function load(file) {
     const ratio = (capturedCamera.right - capturedCamera.left) / (capturedCamera.top - capturedCamera.bottom);
     assert(Math.abs(ratio - width / height) < 1e-9, 'camera matches viewport aspect ratio');
   }
-  console.log(`PASS: quests, story completion/deduplication, traffic yielding/queues, 3-minute city simulation, movement, dialog, help, language, portal, real scene geometry and 3 viewport projections. ${meshCount} meshes; ${instances} batched objects. GPU/browser rendering was not tested.`);
+  console.log(`PASS: mission flow (intro dialog, tutorial, AI scan, 6 fixes with story dialogs, regression, production deploy, finale), guide routes, traffic yielding/queues, 3-minute city simulation, movement, language, real scene geometry and 3 viewport projections. ${meshCount} meshes; ${instances} batched objects. GPU/browser rendering was not tested.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });
 

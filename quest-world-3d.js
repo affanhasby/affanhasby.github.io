@@ -13,15 +13,27 @@ function material(color) {
 }
 
 function createWorld(data) {
-  const { MAP, T, BUILDINGS, NPCS, FACT_PEOPLE, SIGNPOST, PORTAL, BUG_CAGE, DEFECTS = [], defectState, particles } = data;
+  const { BUILDINGS, SIGNPOST, particles, SYSTEMS = [], SITES = [], HEAL = {}, DEPLOY = null, healTime } = data;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  // Resolution: always the screen's own pixel ratio (up to 2x), so buildings and
+  // labels stay crisp; a scaled-down canvas is what makes edges look soft. Only
+  // a device that stays clearly too slow steps down, and Retina never below 1.5x.
+  const quality={max:1,min:1,ratio:1,frames:0,sum:0,good:0,slow:0};
+  function pickMaxRatio(){
+    const dpr=window.devicePixelRatio||1;
+    quality.max=Math.min(dpr,2);
+    quality.min=Math.min(quality.max,dpr>=2?1.5:1);
+    quality.ratio=Math.max(quality.min,Math.min(quality.ratio,quality.max));
+  }
+  quality.ratio=9;pickMaxRatio();
+  renderer.setPixelRatio(quality.ratio);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.22;
   renderer.domElement.id = 'world-canvas';
+  const maxAnisotropy = Math.min(8, renderer.capabilities?.getMaxAnisotropy?.() || 1);
   renderer.domElement.setAttribute('aria-hidden', 'true');
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#253f4c');
@@ -37,12 +49,12 @@ function createWorld(data) {
   sun.position.set(-16, 42, 4);
   sun.target.position.set(26, 0, 19);
   sun.castShadow = true;
-  const shadowSize=innerWidth<700?1024:2048;
+  const shadowSize=innerWidth<700?2048:4096;
   sun.shadow.mapSize.set(shadowSize,shadowSize);
   Object.assign(sun.shadow.camera, { left: -39, right: 39, top: 35, bottom: -35, near: 1, far: 110 });
   sun.shadow.normalBias = 0.045;
   sun.shadow.bias = -0.00025;
-  sun.shadow.radius = 3;
+  sun.shadow.radius = 2;
   scene.add(sun, sun.target);
 
   function mesh(geometry, color, x = 0, y = 0, z = 0, parent = scene) {
@@ -66,20 +78,24 @@ function createWorld(data) {
     object.rotation.set(0.2, x * 3.71, 0.1);
     return object;
   }
-  function label(text, subtext, x, y, z, width = 4.8) {
+  function labelTexture(text, subtext, glitch = false) {
     const c = document.createElement('canvas');
-    c.width = 768; c.height = 192;
-    const cx = c.getContext('2d');
-    cx.fillStyle = '#173c39';
+    c.width = 1536; c.height = 384;
+    const cx = c.getContext('2d'); cx.scale(2, 2);
+    cx.fillStyle = glitch ? '#4a1620' : '#173c39';
     cx.beginPath(); cx.roundRect(8, 8, 752, 176, 30); cx.fill();
-    cx.strokeStyle = '#ffffff33'; cx.lineWidth = 3; cx.stroke();
+    cx.strokeStyle = glitch ? '#ff6a5a' : '#ffffff33'; cx.lineWidth = 3; cx.stroke();
     cx.textAlign = 'center';
-    cx.fillStyle = '#ffffff'; cx.font = '600 49px Inter, sans-serif';
+    cx.fillStyle = '#ffffff'; cx.font = glitch ? '600 44px "JetBrains Mono", monospace' : '600 49px Inter, sans-serif';
     cx.fillText(text, 384, 83);
-    cx.fillStyle = '#c5eb9c'; cx.font = '500 28px Inter, sans-serif';
+    cx.fillStyle = glitch ? '#ff9b8f' : '#c5eb9c'; cx.font = glitch ? '500 26px "JetBrains Mono", monospace' : '500 28px Inter, sans-serif';
     cx.fillText(subtext, 384, 135);
     const texture = new THREE.CanvasTexture(c);
-    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = maxAnisotropy;
+    return texture;
+  }
+  function label(text, subtext, x, y, z, width = 4.8) {
+    const texture = labelTexture(text, subtext);
     const object = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: true, transparent: true }));
     object.position.set(x, y, z); object.scale.set(width, width / 4, 1);
     scene.add(object);
@@ -143,11 +159,13 @@ function createWorld(data) {
     box(35.9+i*1.8,0.025,2,1.8,0.025,0.05,'#eff0df');
   }
   const buildings = [];
+  let productionSite = null;
   const craneParts = [];
   for (const b of BUILDINGS) {
     const group = new THREE.Group(); group.position.set(b.x+b.w/2,0,b.y+b.h/2); scene.add(group);
-    const height = {stockbit:7.7,'telkom-uni':5.4,'telkom-id':9.2,extra:6.4,'kb-bank':6,mediarumu:4.7}[b.id];
+    const height = {stockbit:7.7,'telkom-uni':5.4,'telkom-id':9.2,extra:6.4,'kb-bank':6,mediarumu:4.7,cxo:6.6}[b.id];
     const isSite = b.id === 'extra';
+    let nameLabel = null;
     box(0,0.12,0,4.15,0.24,3.2,isSite?'#a9a494':'#e2e3d9',group);
     if (isSite) {
       // Exposed concrete floors, columns and scaffolding.
@@ -177,7 +195,25 @@ function createWorld(data) {
       const load=box(2.7,4.9,0,0.65,0.35,0.7,'#ba9a72',crane);
       cable.userData.dynamic=true; load.userData.dynamic=true;
       craneParts.push({cable,load});
-      label('Coming Soon','UNDER CONSTRUCTION',b.x+2,7.5,b.y+1.5,4.6);
+      nameLabel=label('PRODUCTION','AWAITING v5.0.0',b.x+2,7.5,b.y+1.5,4.6);
+      // The scaffolding stays separate from the static batches so it can clear
+      // away when the release lands; a finished tower then rises in its place.
+      group.traverse(o=>{if(o.isMesh)o.userData.dynamic=true;});
+      const tower=new THREE.Group();tower.position.copy(group.position);scene.add(tower);
+      box(0,4,0,3.6,8,2.65,'#d8dfd7',tower);
+      for(let level=1.1;level<7.6;level+=1.25){
+        for(const x of [-1.22,-0.4,0.4,1.22]) box(x,level+0.36,1.355,0.68,0.88,0.045,'#6fbf9c',tower);
+        for(const z of [-0.85,0,0.85]) box(1.815,level+0.36,z,0.035,0.88,0.7,'#6fbf9c',tower);
+        box(0,level-0.19,1.4,3.8,0.13,0.14,'#edf0e4',tower);
+      }
+      box(-1.66,4,1.44,0.23,8,0.18,'#2fa877',tower);box(1.66,4,1.44,0.23,8,0.18,'#2fa877',tower);
+      box(0,8.1,0,3.85,0.24,2.85,'#e4e7da',tower);
+      const beacon=box(0,8.6,0,0.5,0.5,0.5,'#4fd1a5',tower);
+      beacon.material=new THREE.MeshBasicMaterial({color:'#7ff0c0',toneMapped:false});
+      tower.traverse(o=>{if(o.isMesh)o.userData.dynamic=true;});
+      tower.visible=false;
+      const liveLabel=label('PRODUCTION','v5.0.0 LIVE',b.x+2,9.4,b.y+1.5,4.6);liveLabel.visible=false;
+      productionSite={scaffold:group,tower,beacon,liveLabel};
     } else {
       const glass = b.id==='stockbit'?'#65a69d':b.id==='telkom-id'?'#7aaaba':b.id==='kb-bank'?'#b5b598':'#91b6be';
       box(0,height/2,0,3.6,height,2.65,'#d8dfd7',group);
@@ -204,7 +240,7 @@ function createWorld(data) {
       if(b.id==='mediarumu') {
         box(0,height-0.45,1.48,2.8,0.56,0.1,'#ac84b5',group);
       }
-      label(b.name,b.tag,b.x+2,height+1.05,b.y+1.5,4.4);
+      nameLabel=label(b.name,b.tag,b.x+2,height+1.05,b.y+1.5,4.4);
     }
     // Dedicated building materials let foreground offices fade when they obscure
     // the player, even after their repeating parts are instanced.
@@ -218,7 +254,10 @@ function createWorld(data) {
       }
       object.material=ownMaterials.get(object.material.uuid);
     });
-    buildings.push({bounds:b,height,materials:[...ownMaterials.values()]});
+    // Chaos-city look: an unrendered template where the company name should be.
+    if(nameLabel){nameLabel.userData.cleanMap=nameLabel.material.map;nameLabel.userData.glitchMap=labelTexture('{{company.name}}','undefined',true);}
+    buildings.push({bounds:b,height,materials:[...ownMaterials.values()],group,nameLabel});
+    if(isSite&&productionSite)productionSite.name=nameLabel;
   }
 
   // Merge repeated static geometry into GPU instances. Trees, paths and cottage
@@ -266,7 +305,6 @@ function createWorld(data) {
   const player = person('#ffce63', true);
   const ring = mesh(new THREE.RingGeometry(0.45, 0.5, 40), '#e6f9ac', 0, 0.09, 0);
   ring.rotation.x = -Math.PI / 2; ring.castShadow = false;
-  NPCS.forEach(n => { const npc = person(n.color); npc.position.set(n.x + 0.4, 0, n.y + 0.4); });
 
   // A visible pavilion and an always-available About shortcut.
   const ix=SIGNPOST.x+0.38, iz=SIGNPOST.y+0.44;
@@ -328,13 +366,21 @@ function createWorld(data) {
   }
   // A front-facing work surface makes hammer strikes visible from the street.
   box(45.42,.6,7.85,.9,1.2,.3,'#b89b7c');
-  label('NEXT CHAPTER','OPEN TO OPPORTUNITIES',49,3.25,9,4.8);
+  label('RELEASE GATE','ALL TESTS MUST PASS',49,3.25,9,4.8);
+  // Street lamps glow with an emissive bulb and a painted pool of light on the
+  // ground. Real point lights cost every pixel of every frame, so none are used.
   const nightLamps=[];
+  const poolTexture=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const cx=c.getContext('2d');
+    const g=cx.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,214,150,1)');g.addColorStop(.45,'rgba(255,200,130,.45)');g.addColorStop(1,'rgba(255,190,120,0)');
+    cx.fillStyle=g;cx.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+  const poolMaterial=new THREE.MeshBasicMaterial({map:poolTexture,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+  const poolGeometry=new THREE.PlaneGeometry(7,7);
   for(const [x,z] of [[6.5,10.5],[23,10.5],[36,10.5],[49,10.5],[6.5,30],[23,26],[38,26],[49,30]]) {
     box(x,1.5,z,.09,3,.09,'#526269');
     const bulb=box(x,3,z,.4,.18,.4,'#fff1b4');
     bulb.material=new THREE.MeshStandardMaterial({color:'#fff2bd',emissive:'#ffd08a',emissiveIntensity:1});
-    const light=new THREE.PointLight('#ffdaa2',5,7,2);light.position.set(x,2.8,z);scene.add(light);nightLamps.push({bulb,light,x,z});
+    const pool=new THREE.Mesh(poolGeometry,poolMaterial);pool.rotation.x=-Math.PI/2;pool.position.set(x,.06,z);pool.renderOrder=1;pool.userData.dynamic=true;scene.add(pool);
+    nightLamps.push({bulb,x,z});
   }
   const finale=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1),new THREE.MeshBasicMaterial({transparent:true,opacity:.95,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,toneMapped:false}),2400);
   finale.name='district-fireworks';finale.renderOrder=5;
@@ -342,21 +388,10 @@ function createWorld(data) {
   const finaleTransform=new THREE.Object3D(), finaleColor=new THREE.Color();
   let lastMinute=-1;
   let currentDaylight=1;
-  const portal = mesh(new THREE.TorusGeometry(0.64, 0.15, 6, 20), '#b1eab9', PORTAL.x + 0.5, 0.94, PORTAL.y + 0.5);
-  const portalLight = mesh(new THREE.CircleGeometry(0.52, 32), '#5cbca0', PORTAL.x + 0.5, 0.94, PORTAL.y + 0.51);
-  portalLight.material = new THREE.MeshBasicMaterial({ color: '#a2efbb', transparent: true, opacity: 0.6, side: THREE.DoubleSide });
-  label('Portal', 'BACK TO START', PORTAL.x + 0.5, 2.6, PORTAL.y + 0.5, 3);
-  // Service dock for delivery robots after their software has been repaired.
-  box(BUG_CAGE.x+0.4,0.06,BUG_CAGE.y,1.6,0.12,1.05,'#708d88');
-  box(BUG_CAGE.x+0.4,0.55,BUG_CAGE.y-0.5,1.6,1.1,0.2,'#476a70');
-  for(let i=0;i<3;i++) box(BUG_CAGE.x-0.1+i*0.5,0.8,BUG_CAGE.y-0.38,0.25,0.11,0.025,'#b7e2a3');
-  label('Service Hub','ROBOT SUPPORT',BUG_CAGE.x+0.4,2,BUG_CAGE.y,3.2);
-
-  // Exploratory-testing defects: deliberate glitches a visitor can find and report.
   function canvasTexture(width,height,draw,pixelated=false) {
-    const c=document.createElement('canvas');c.width=width;c.height=height;
-    draw(c.getContext('2d'),width,height);
-    const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
+    const k=pixelated?1:2, c=document.createElement('canvas');c.width=width*k;c.height=height*k;
+    const cx=c.getContext('2d');cx.scale(k,k);draw(cx,width,height);
+    const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=maxAnisotropy;
     if(pixelated){texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;}
     return texture;
   }
@@ -369,123 +404,277 @@ function createWorld(data) {
     cx.strokeStyle='#1e4538';cx.lineWidth=14;cx.lineCap='round';cx.lineJoin='round';
     cx.beginPath();cx.moveTo(38,66);cx.lineTo(56,84);cx.lineTo(91,45);cx.stroke();
   });
-  // Each defect has a broken look and a repaired look. After a report a technician
-  // walks over, works under a countdown, then the repaired look replaces the glitch.
   function textPlane(w,h,x,y,z,cw,ch,draw) {
-    const c=document.createElement('canvas');c.width=cw;c.height=ch;
-    const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
-    const redraw=(...args)=>{const cx=c.getContext('2d');cx.clearRect(0,0,cw,ch);draw(cx,cw,ch,...args);texture.needsUpdate=true;};
+    const c=document.createElement('canvas');c.width=cw*2;c.height=ch*2;
+    const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=maxAnisotropy;
+    const redraw=(...args)=>{const cx=c.getContext('2d');cx.setTransform(2,0,0,2,0,0);cx.clearRect(0,0,cw,ch);draw(cx,cw,ch,...args);texture.needsUpdate=true;};
     redraw();
     const object=screenPlane(texture,w,h,x,y,z);object.userData.redraw=redraw;return object;
   }
-  function technician() {
-    const model=person('#f08a3c',false,true);
-    rock(0,1.34,0,0.32,'#ffd066',model.userData.body);
-    box(0,0.68,0.18,0.5,0.12,0.04,'#edf2bb',model.userData.body);
-    const tool=new THREE.Group();tool.position.set(0.4,0.8,0.15);model.userData.body.add(tool);
-    box(0,0.16,0,0.06,0.42,0.06,'#71838a',tool);
-    box(0,0.38,0,0.22,0.09,0.09,'#9aa8ad',tool);
-    model.userData.tool=tool;model.visible=false;return model;
+  // ===== Production Down: a bad release broke the district. Affan guides the player:
+  // AI agents scan for bugs, each fix heals a building and reveals Affan's story there,
+  // and a final regression run heals the rest. Heal waves spread from where they start.
+  const WAVE_SPEED=16, WAVE_EDGE=4;
+  function healed(key,x,z,now) {
+    const at=healTime?healTime(key):null;
+    if(at==null) return 0;
+    if(reducedMotion) return 1;
+    const o=HEAL[key]||{x,y:z}, age=(now-at)/1000;
+    const r=(age*WAVE_SPEED-Math.hypot(x-o.x,z-o.y))/WAVE_EDGE;
+    return r<=0?0:r>=1?1:r*r*(3-2*r);
   }
-  function countdownSprite() {
-    const c=document.createElement('canvas');c.width=320;c.height=104;
-    const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
-    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
-    sprite.scale.set(2.9,.94,1);sprite.renderOrder=5;sprite.visible=false;scene.add(sprite);
-    let shown='';
-    sprite.userData.set=(text)=>{
-      if(text===shown)return;shown=text;
-      const cx=c.getContext('2d');cx.clearRect(0,0,320,104);
-      cx.fillStyle='#173c39';cx.beginPath();cx.roundRect(4,4,312,96,24);cx.fill();
-      cx.strokeStyle='#e8d28c';cx.lineWidth=4;cx.stroke();
-      cx.textAlign='center';cx.fillStyle='#e8d28c';cx.font='700 23px Inter, sans-serif';cx.fillText('🔧 FIXING',160,40);
-      cx.fillStyle='#ffffff';cx.font='700 38px "JetBrains Mono", monospace';cx.fillText(text,160,84);
-      texture.needsUpdate=true;
+  function glowMaterial(color,opacity=0) {
+    return new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,side:THREE.DoubleSide});
+  }
+  const consoleScreen=(online,title)=>(cx,w,h)=>{
+    cx.fillStyle=online?'#0f5f4a':'#5a1620';cx.fillRect(0,0,w,h);
+    cx.fillStyle='#ffffff';cx.textAlign='center';cx.textBaseline='middle';
+    cx.font='800 40px "JetBrains Mono", monospace';cx.fillText(online?'ONLINE ✓':'OFFLINE',w/2,h/2-18);
+    cx.font='600 20px Inter, sans-serif';cx.fillStyle=online?'#bdf2cf':'#ffb3a8';cx.fillText(title,w/2,h/2+26);
+  };
+  const sysViews=[];
+  for(const sys of SYSTEMS) {
+    const {x,y:z}=sys;
+    box(x,.08,z,1.7,.16,1.3,'#5f7479');
+    box(x,.75,z-.2,1.2,1.2,.45,'#26434d');
+    box(x,1.38,z-.2,1.28,.08,.52,sys.color);
+    const off=textPlane(1.02,.62,x,.92,z+.03,256,156,consoleScreen(false,sys.short));
+    const on=textPlane(1.02,.62,x,.92,z+.031,256,156,consoleScreen(true,sys.short));on.visible=false;
+    const lamp=box(x,1.62,z-.2,.22,.22,.22,'#ff5a4a');
+    lamp.material=new THREE.MeshBasicMaterial({color:'#ff5a4a',toneMapped:false});
+    label(sys.title,sys.sub,x,2.2,z-.2,3.1);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.92,1,64),glowMaterial(sys.color));
+    ring.rotation.x=-Math.PI/2;ring.position.set(x,.2,z);ring.renderOrder=3;scene.add(ring);
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,14,20,1,true),glowMaterial(sys.color));
+    beam.position.set(x,7,z);scene.add(beam);
+    sysViews.push({id:sys.id,x,z,off,on,lamp,ring,beam});
+  }
+  // Floating runtime errors over the district; the AI agents catch them.
+  const errorTexts=['404','NaN','500','undefined','null','TIMEOUT','ERR_CONN','0 rows','[object Object]','503'];
+  const errorPopups=[];
+  for(let i=0;i<16;i++) {
+    const text=errorTexts[i%errorTexts.length];
+    const tex=canvasTexture(320,110,(cx,w,h)=>{
+      cx.fillStyle='#d23b3b';cx.beginPath();cx.roundRect(4,4,w-8,h-8,20);cx.fill();
+      cx.strokeStyle='#ffd0c8';cx.lineWidth=4;cx.stroke();
+      cx.fillStyle='#ffffff';cx.textAlign='center';cx.textBaseline='middle';
+      cx.font='800 '+(text.length>9?34:46)+'px "JetBrains Mono", monospace';cx.fillText('⚠ '+text,w/2,h/2+2);
+    });
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,toneMapped:false}));
+    sprite.renderOrder=4;scene.add(sprite);
+    errorPopups.push({sprite,x:6+((i*7.3)%44),z:5+((i*5.9)%27),y:3+(i%4)*1.1,seed:i*1.7});
+  }
+  // The bank sprays banknotes into the street until its bug is fixed.
+  const bank=BUILDINGS.find(b=>b.id==='kb-bank');
+  const money=new THREE.InstancedMesh(new THREE.PlaneGeometry(.34,.17),new THREE.MeshBasicMaterial({color:'#8fd27a',side:THREE.DoubleSide,toneMapped:false}),48);
+  money.frustumCulled=false;money.count=0;scene.add(money);
+  const moneyT=new THREE.Object3D();
+  const skyBase=new THREE.Color('#638b99'), chaosSky=new THREE.Color('#5c1a22');
+  // Bug sites: a drone flies out from the AI console, marks the bug, and leaves once fixed.
+  const aiSys=SYSTEMS.find(s=>s.id==='ai')||{x:28,y:21};
+  const buildingById=Object.fromEntries(buildings.map(b=>[b.bounds.id,b]));
+  function drone() {
+    const g=new THREE.Group();scene.add(g);
+    box(0,0,0,.46,.13,.46,'#2b3f47',g);
+    box(0,.1,0,.22,.08,.22,'#3d5964',g);
+    const eye=box(0,-.02,.24,.12,.06,.02,'#ff5a4a',g);eye.material=new THREE.MeshBasicMaterial({color:'#ff5a4a',toneMapped:false});
+    const rotors=[];
+    for(const [x,z] of [[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]]){box(x,.05,z,.06,.1,.06,'#526269',g);const r=box(x,.12,z,.34,.015,.05,'#d8e3e0',g);rotors.push(r);}
+    g.userData={eye,rotors};g.visible=false;return g;
+  }
+  const bugTag=(n)=>canvasTexture(300,100,(cx,w,h)=>{
+    cx.fillStyle='#d23b3b';cx.beginPath();cx.roundRect(4,4,w-8,h-8,22);cx.fill();
+    cx.strokeStyle='#fff0ec';cx.lineWidth=4;cx.stroke();
+    cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.font='800 42px "JetBrains Mono", monospace';
+    cx.fillText('🐞 BUG-0'+n,w/2,h/2+2);
+  });
+  const siteViews=SITES.map((site,i)=>{
+    const {x,y:z}=site;
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.66,.88,48),new THREE.MeshBasicMaterial({color:'#ff5a4a',transparent:true,opacity:.85,depthWrite:false,toneMapped:false,side:THREE.DoubleSide}));
+    ring.rotation.x=-Math.PI/2;ring.position.set(x,.12,z);ring.renderOrder=3;ring.visible=false;scene.add(ring);
+    const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:bugTag(i+1),transparent:true,depthTest:false,toneMapped:false}));
+    tag.renderOrder=5;tag.visible=false;tag.scale.set(1.9,.63,1);scene.add(tag);
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(.08,.7,3,16,1,true),glowMaterial('#7ff0a6'));
+    beam.visible=false;scene.add(beam);
+    return {site,i,ring,tag,beam,drone:drone()};
+  });
+  // Regression: a green check pops over every building as the final wave reaches it.
+  const checks=buildings.map(b=>{
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:reportedTexture,transparent:true,depthTest:false}));
+    s.renderOrder=6;s.visible=false;s.position.set(b.bounds.x+4.2,b.height+1.1,b.bounds.y+1.5);scene.add(s);
+    return {s,b};
+  });
+  // Affan himself walks the player through the incident.
+  const guide=person('#7cc59a');
+  box(0,.68,.165,.15,.19,.02,'#f6f3e8',guide.userData.body);
+  box(0,.8,.165,.03,.1,.02,'#2f6f52',guide.userData.body);
+  const guideRing=mesh(new THREE.RingGeometry(.42,.5,40),'#7cc59a',0,.09,0);
+  guideRing.rotation.x=-Math.PI/2;guideRing.castShadow=false;guideRing.material=glowMaterial('#7cc59a',.7);
+  guide.visible=false;guideRing.visible=false;
+  function renderGuide(g,time) {
+    guide.visible=guideRing.visible=!!g?.visible;
+    if(!guide.visible)return;
+    guide.position.set(g.x,.03,g.y);guideRing.position.set(g.x,.09,g.y);
+    const body=guide.userData.body;body.rotation.y=g.angle;
+    const step=g.moving&&!reducedMotion?Math.sin(time*13):0;
+    guide.userData.leftLeg.rotation.x=step*.6;guide.userData.rightLeg.rotation.x=-step*.6;
+    body.position.y=Math.abs(step)*.05;
+    guide.userData.arms[0].rotation.x=-step*.4;
+    guide.userData.arms[1].rotation.set(g.wave&&!g.moving?0:step*.4,0,g.wave&&!g.moving?2.6+(reducedMotion?0:Math.sin(time*7)*.35):0);
+  }
+  // Story dialog portrait: the same blocky Affan, lit like a character close-up and
+  // drawn on its own transparent canvas that sits inside the dialog box.
+  const portrait=(()=>{
+    const host=document.getElementById('sd-figure');
+    if(!host)return null;
+    let r;
+    try{r=new THREE.WebGLRenderer({antialias:true,alpha:true});}catch{return null;}
+    r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.15;
+    r.domElement.setAttribute('aria-hidden','true');host.appendChild(r.domElement);
+    const ps=new THREE.Scene();
+    ps.add(new THREE.HemisphereLight('#f4fbff','#35524a',2.2));
+    const key=new THREE.DirectionalLight('#fff0d6',3.2);key.position.set(-2,3,4);ps.add(key);
+    const rim=new THREE.DirectionalLight('#7ff0c0',3.5);rim.position.set(3,2,-3);ps.add(rim);
+    const model=person('#7cc59a');model.removeFromParent();ps.add(model);
+    const body=model.userData.body;
+    box(0,.68,.165,.15,.19,.02,'#f6f3e8',body);
+    box(0,.8,.165,.03,.1,.02,'#2f6f52',body);
+    const mouth=box(0,.99,.235,.1,.028,.03,'#7a3428',body);
+    const cam=new THREE.PerspectiveCamera(24,1,.1,20);
+    cam.position.set(.18,1.02,3.15);cam.lookAt(.02,.86,0);
+    model.rotation.y=.38;
+    let w=0,h=0;
+    return function(time){
+      const box2=host.getBoundingClientRect();
+      if(!box2.width||!box2.height)return;
+      if(box2.width!==w||box2.height!==h){w=box2.width;h=box2.height;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+      const talking=document.getElementById('story-dialog')?.classList.contains('talking');
+      const t=reducedMotion?0:time;
+      body.position.y=Math.sin(t*2.2)*.012;
+      body.rotation.z=Math.sin(t*1.1)*.015;
+      body.rotation.y=Math.sin(t*.7)*.05;
+      const arm=model.userData.arms[1];
+      arm.rotation.set(talking?-.7+Math.sin(t*5)*.25:-.05,0,talking?.35:.05);
+      model.userData.arms[0].rotation.set(Math.sin(t*2.2)*.03,0,-.05);
+      mouth.scale.y=talking&&!reducedMotion?(Math.sin(t*22)>0?.028*3.2:.028):.028;
+      r.render(ps,cam);
     };
-    return sprite;
-  }
-  const defectViews=[];
-  let faultyLamp=null;
-  for(const defect of DEFECTS) {
-    const {x,y:z}=defect;let markerHeight=2.4;
-    const broken=[],fixed=[];let onFixedFrame=null;
-    if(defect.id==='typo') {
-      // Wayfinding sign with a transposed letter.
-      box(x,1.2,z,.12,2.4,.12,'#526269');
-      box(x,2.4,z-.04,3.5,1.1,.08,'#173c39');
-      const sign=(text)=>(cx,w,h)=>{
-        cx.fillStyle='#173c39';cx.fillRect(0,0,w,h);
-        cx.fillStyle='#ffffff';cx.font='700 76px Inter, sans-serif';cx.textAlign='center';cx.textBaseline='middle';
-        cx.fillText(text,w/2,h/2+3);
-      };
-      broken.push(textPlane(3.4,1.04,x,2.4,z+.005,768,240,sign('Infromation Centre →')));
-      fixed.push(textPlane(3.4,1.04,x,2.4,z+.006,768,240,sign('Information Centre →')));
-      markerHeight=3.4;
-    } else if(defect.id==='clock') {
-      // Street clock whose time parsing received undefined; repaired, it shows local time.
-      box(x,1.3,z,.14,2.6,.14,'#526269');
-      box(x,3,z,2.1,.9,.32,'#26434d');
-      const face=(color)=>(cx,w,h,text='NaN:NaN')=>{
-        cx.fillStyle='#111a1d';cx.fillRect(0,0,w,h);
-        cx.fillStyle=color;cx.font='700 92px "JetBrains Mono", monospace';cx.textAlign='center';cx.textBaseline='middle';
-        cx.fillText(text,w/2,h/2+4);
-      };
-      broken.push(textPlane(1.92,.72,x,3,z+.165,384,144,face('#ff5a4a')));
-      const good=textPlane(1.92,.72,x,3,z+.166,384,144,face('#9ff0b8'));fixed.push(good);
-      let shownMinute='';
-      onFixedFrame=()=>{
-        const d=new Date(),text=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-        if(text!==shownMinute){shownMinute=text;good.userData.redraw(text);}
-      };
-      markerHeight=4;
-    } else if(defect.id==='lamp') {
-      // Reuse the nearest street lamp: it flickers and ignores daylight until repaired.
-      faultyLamp=nightLamps.reduce((best,lamp)=>!best||Math.hypot(lamp.x-x,lamp.z-z)<Math.hypot(best.x-x,best.z-z)?lamp:best,null);
-      if(faultyLamp) {
-        const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:canvasTexture(128,128,(cx)=>{
-          const g=cx.createRadialGradient(64,64,4,64,64,62);g.addColorStop(0,'#fff6cfff');g.addColorStop(.35,'#ffd27a99');g.addColorStop(1,'#ffd27a00');
-          cx.fillStyle=g;cx.fillRect(0,0,128,128);
-        }),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
-        halo.scale.set(2.2,2.2,1);halo.position.set(faultyLamp.x,3,faultyLamp.z);scene.add(halo);faultyLamp.halo=halo;
-      }
-      markerHeight=4.1;
-    } else if(defect.id==='atm') {
-      // ATM that only returns a server error; repaired, it greets customers.
-      box(x,1,z,1.05,2,.6,'#3a4f57');
-      box(x,1.98,z+.02,1.08,.12,.64,'#c9962a');
-      box(x,.88,z+.33,.66,.09,.14,'#22343a');
-      box(x,.66,z+.32,.46,.18,.03,'#d9dccf');
-      broken.push(textPlane(.84,.56,x,1.4,z+.305,256,170,(cx,w,h)=>{
-        cx.fillStyle='#1d4ed8';cx.fillRect(0,0,w,h);
-        cx.fillStyle='#ffffff';cx.textAlign='center';
-        cx.font='800 72px Inter, sans-serif';cx.fillText('500',w/2,86);
-        cx.font='600 22px Inter, sans-serif';cx.fillText('Internal Server Error',w/2,130);
-      }));
-      fixed.push(textPlane(.84,.56,x,1.4,z+.306,256,170,(cx,w,h)=>{
-        cx.fillStyle='#0f5f4a';cx.fillRect(0,0,w,h);
-        cx.fillStyle='#ffffff';cx.textAlign='center';
-        cx.font='800 44px Inter, sans-serif';cx.fillText('WELCOME',w/2,80);
-        cx.font='600 22px Inter, sans-serif';cx.fillText('Insert your card',w/2,124);
-      }));
-      markerHeight=2.6;
+  })();
+  function renderChaos(game,now,time) {
+    const startedAt=game.chaosStart||0;
+    const intro=startedAt?Math.min(1,(now-startedAt)/900):0;
+    const broken=intro*intro*(3-2*intro);
+    for(const v of sysViews) {
+      const at=healTime?healTime(v.id):null, online=at!=null;
+      v.off.visible=!online;v.on.visible=online;
+      v.lamp.material.color.set(online?'#7ff0a6':(Math.sin(time*6)>0?'#ff5a4a':'#5a1a1a'));
+      const age=online?(now-at)/1000:99, radius=age*WAVE_SPEED;
+      v.ring.visible=online&&!reducedMotion&&radius<70;
+      if(v.ring.visible){v.ring.scale.setScalar(Math.max(.01,radius));v.ring.material.opacity=Math.max(0,1-radius/70)*.9;}
+      v.beam.visible=online&&!reducedMotion&&age<2.5;
+      if(v.beam.visible){v.beam.material.opacity=(1-age/2.5)*.55;v.beam.scale.set(1+age*.4,1,1+age*.4);}
     }
-    const marker=new THREE.Sprite(new THREE.SpriteMaterial({map:reportedTexture,transparent:true,depthTest:false}));
-    marker.scale.set(.6,.6,1);marker.position.set(x,markerHeight,z);marker.visible=false;marker.renderOrder=4;scene.add(marker);
-    const countdown=countdownSprite();countdown.position.set(x,markerHeight+.55,z);
-    const tech=technician();
-    fixed.forEach(object=>{object.visible=false;});
-    defectViews.push({id:defect.id,x,z,marker,countdown,tech,broken,fixed,onFixedFrame,isLamp:defect.id==='lamp'});
+    // Buildings wobble and show an unrendered template until their own bug is fixed.
+    buildings.forEach((b,i)=>{
+      const cx=b.bounds.x+b.bounds.w/2, cz=b.bounds.y+b.bounds.h/2;
+      const key=SITES.some(s=>s.building===b.bounds.id)?'site:'+b.bounds.id:'auto';
+      const k=broken*(1-healed(key,cx,cz,now));
+      b.group.rotation.z=k*(Math.sin(time*2.3+i)*.07+.05*Math.sin(i*3));
+      b.group.rotation.x=k*Math.sin(time*1.7+i*2)*.04;
+      b.group.position.y=k*Math.abs(Math.sin(time*9+i))*.12;
+      if(b.nameLabel){
+        const glitch=k>.5&&Math.sin(time*13+i*5)>-.7;
+        const map=glitch?b.nameLabel.userData.glitchMap:b.nameLabel.userData.cleanMap;
+        if(b.nameLabel.material.map!==map){b.nameLabel.material.map=map;b.nameLabel.material.needsUpdate=true;}
+        b.nameLabel.position.x=b.bounds.x+2+(k>.5&&!reducedMotion?Math.sin(time*31+i)*.08:0);
+      }
+    });
+    for(const vehicle of city.traffic) {
+      const model=vehicles.get(vehicle.id);
+      const k=broken*(1-healed('auto',vehicle.x,vehicle.z,now));
+      if(k>.001){
+        model.position.y+=k*Math.max(0,Math.sin(time*5+vehicle.x))*.5;
+        model.rotation.y+=k*Math.sin(time*7+vehicle.z)*.9;
+        model.rotation.z=k*Math.sin(time*11+vehicle.x)*.25;
+      } else model.rotation.z=0;
+    }
+    errorPopups.forEach(e=>{
+      const k=broken*(1-healed('ai',e.x,e.z,now));
+      e.sprite.visible=k>.02;
+      if(!e.sprite.visible)return;
+      const blink=reducedMotion||Math.sin(time*3+e.seed)>-.85;
+      e.sprite.material.opacity=blink?k:k*.2;
+      e.sprite.position.set(e.x+Math.sin(time*.6+e.seed)*.6,e.y+Math.sin(time*1.4+e.seed)*.35,e.z);
+      e.sprite.scale.set(2.4*k,.82*k,1);
+    });
+    money.count=0;
+    if(bank&&!reducedMotion){
+      const ox=bank.x+2, oz=bank.y+1.5, k=broken*(1-healed('site:kb-bank',ox,oz,now));
+      if(k>.02) for(let i=0;i<48;i++){
+        const ph=(time*.55+i/48)%1, a=i*2.39996;
+        moneyT.position.set(ox+Math.cos(a)*ph*4.2,6.6+ph*5-ph*ph*9.5,oz+1+Math.sin(a)*ph*4.2);
+        moneyT.rotation.set(time*3+i,time*2+i*.7,0);moneyT.scale.setScalar(k);moneyT.updateMatrix();
+        money.setMatrixAt(money.count++,moneyT.matrix);
+      }
+      money.instanceMatrix.needsUpdate=true;
+    }
+    const autoAt=healTime?healTime('auto'):null;
+    const calm=autoAt==null?0:reducedMotion?1:Math.min(1,(now-autoAt)/2500);
+    const red=broken*(1-calm)*(.55+(reducedMotion?0:Math.sin(time*2.2)*.08));
+    scene.background.copy(skyBase).lerp(chaosSky,red);scene.fog.color.copy(scene.background);
+    // Drones, bug tags, fix beams and the story cards.
+    const aiAt=healTime?healTime('ai'):null;
+    for(const v of siteViews){
+      const {site}=v, fixedAt=healTime?healTime('site:'+site.id):null, fixed=fixedAt!=null;
+      const launch=aiAt==null?null:aiAt+v.i*140, flight=launch==null?-1:Math.min(1,(now-launch)/1500);
+      const arrived=flight>=1||(reducedMotion&&launch!=null);
+      const d=v.drone;
+      d.visible=launch!=null&&now>=launch&&(!fixed||now-fixedAt<1400);
+      if(d.visible){
+        const hx=site.x,hz=site.y,hy=3.1+(reducedMotion?0:Math.sin(time*2.5+v.i)*.12);
+        if(!arrived){
+          const e=flight*flight*(3-2*flight);
+          d.position.set(THREE.MathUtils.lerp(aiSys.x,hx,e),THREE.MathUtils.lerp(1.8,hy,e)+Math.sin(e*Math.PI)*3,THREE.MathUtils.lerp(aiSys.y,hz,e));
+        } else if(fixed){
+          const up=(now-fixedAt)/1400;d.position.set(hx,hy+up*5,hz);d.scale.setScalar(Math.max(.01,1-up));
+        } else {d.position.set(hx,hy,hz);d.scale.setScalar(1);}
+        d.userData.rotors.forEach((r,j)=>{r.rotation.y=time*40+j;});
+        d.userData.eye.material.color.set(fixed?'#7ff0a6':'#ff5a4a');
+      }
+      const fixing=game.fixing?.id===site.id;
+      v.tag.visible=arrived&&!fixed&&game.state!=='title';
+      if(v.tag.visible)v.tag.position.set(site.x,2.15+(reducedMotion?0:Math.sin(time*3+v.i)*.1),site.y);
+      v.ring.visible=arrived&&(!fixed||now-fixedAt<1800);
+      if(v.ring.visible){
+        v.ring.material.color.set(fixed||fixing?'#7ff0a6':'#ff5a4a');
+        const pulse=fixed?1+(now-fixedAt)/400:1+(reducedMotion?0:Math.sin(time*5)*.12);
+        v.ring.scale.setScalar(pulse);v.ring.material.opacity=fixed?Math.max(0,1-(now-fixedAt)/1800):.85;
+      }
+      v.beam.visible=fixing&&!reducedMotion;
+      if(v.beam.visible){v.beam.position.set(site.x,1.55,site.y);v.beam.material.opacity=.35+Math.sin(time*20)*.12;}
+    }
+    for(const c of checks){
+      // A small check marks each building as soon as its own bug is fixed.
+      const id=c.b.bounds.id, key=SITES.some(s=>s.building===id)?'site:'+id:'auto';
+      const k=healed(key,c.b.bounds.x+2,c.b.bounds.y+1.5,now);
+      c.s.visible=k>0;
+      if(k>0){const pop=k<1?k*(1+Math.sin(k*Math.PI)*.4):1;c.s.scale.set(1.1*pop,1.1*pop,1);}
+    }
+    if(productionSite){
+      const at=healTime?healTime('deploy'):null, p=at==null?0:Math.min(1,(now-at)/1800);
+      const {scaffold,tower,beacon,liveLabel}=productionSite;
+      scaffold.visible=p<.35; if(productionSite.name)productionSite.name.visible=p<.35;
+      tower.visible=p>0;
+      if(p>0){
+        const e=p<1?1-Math.pow(1-p,3)*(1-Math.sin(p*Math.PI)*.15):1;
+        tower.scale.set(1,Math.max(.01,e),1);
+        beacon.visible=p>=1; beacon.scale.setScalar(.5+Math.abs(Math.sin(time*3))*.25);
+      }
+      liveLabel.visible=p>=1;
+    }
+    renderGuide(game.guide,time);
   }
-
-  function speechTexture(text,color) {
-    const c=document.createElement('canvas'); c.width=128;c.height=128;
-    const cx=c.getContext('2d'); cx.fillStyle=color;
-    cx.beginPath();cx.roundRect(10,8,108,90,25);cx.fill();
-    cx.beginPath();cx.moveTo(52,96);cx.lineTo(64,114);cx.lineTo(76,96);cx.fill();
-    cx.fillStyle='#25414b';cx.font='bold 60px Inter, sans-serif';cx.textAlign='center';cx.fillText(text,64,73);
-    const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;return texture;
-  }
-  const unreadTexture=speechTexture('…','#fff4cb'), heardTexture=speechTexture('✓','#bde1c2');
   const citizenMeshes=new Map();
   const launchers=[];
   function addLauncher(model) {
@@ -495,10 +684,6 @@ function createWorld(data) {
   for(const citizen of [...city.stories,...city.crowd,...city.workers]) {
     const model=person(citizen.color,false,true);
     addLauncher(model);
-    if(citizen.id.startsWith('f')) {
-      const bubble=new THREE.Sprite(new THREE.SpriteMaterial({map:unreadTexture,transparent:true,depthTest:false}));
-      bubble.scale.set(0.65,0.65,1);bubble.position.y=1.95;model.add(bubble);model.userData.bubble=bubble;
-    }
     if(citizen.id.startsWith('worker')) {
       rock(0,1.34,0,0.32,'#ffd066',model.userData.body);
       box(0,0.68,0.18,0.5,0.12,0.04,'#edf2bb',model.userData.body);
@@ -546,21 +731,6 @@ function createWorld(data) {
     vehicles.set(v.id,model);
     const driver=person(v.color,false,true);driver.name='celebrating-driver-'+v.id;
     driver.visible=false;addLauncher(driver);drivers.set(v.id,driver);
-  }
-  const bugMeshes=new Map();
-  function bugMesh() {
-    const g=new THREE.Group();scene.add(g);
-    box(0,0.39,0,0.65,0.53,0.78,'#e4e8d9',g);
-    box(0,0.63,0,0.7,0.09,0.8,'#6f999d',g);
-    box(0,0.4,0.4,0.43,0.19,0.03,'#385a69',g);
-    for(const x of [-0.12,0.12]) box(x,0.42,0.43,0.075,0.045,0.025,'#d3ebec',g);
-    for(const x of [-0.35,0.35]) for(const z of [-0.24,0.24]) wheel(x,0.17,z,0.15,g);
-    box(0.2,0.83,-0.2,0.03,0.32,0.03,'#52676b',g);
-    const status=rock(0.2,1,-0.2,0.11,'#ef9670',g);g.userData.status=status;
-    const warning=label('⚠ ERROR','NAVIGATION FAULT',0,0,0,2.3);scene.remove(warning);g.add(warning);warning.position.y=2;g.userData.warning=warning;
-    const smoke=[];for(let i=0;i<3;i++){const puff=rock(0,1+i*.3,0,.18,'#69747b',g);puff.material=puff.material.clone();puff.material.transparent=true;smoke.push(puff);}g.userData.smoke=smoke;
-    const arc=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.4,.8,0),new THREE.Vector3(-.7,1.05,0),new THREE.Vector3(-.48,1.1,0),new THREE.Vector3(-.65,1.35,0)]),new THREE.LineBasicMaterial({color:'#ffce64'}));g.add(arc);g.userData.arc=arc;
-    return g;
   }
   const clouds = [];
   for (const [x, z, s] of [[7, -3, 1], [24, -5, 1.3], [51, 2, 1], [58, 22, 0.8]]) {
@@ -678,22 +848,36 @@ function createWorld(data) {
   arrow.innerHTML = '<span>➤</span>'; document.getElementById('game-root').appendChild(arrow);
   function resize() {
     aspect = innerWidth / innerHeight;
+    pickMaxRatio();renderer.setPixelRatio(quality.ratio);
     renderer.setSize(innerWidth, innerHeight);
   }
+  function adaptQuality(frameMs){
+    if(frameMs>100)return; // hidden tab or a one-off hitch
+    quality.frames++;quality.sum+=frameMs;
+    if(quality.frames<90)return;
+    const avg=quality.sum/quality.frames;quality.frames=0;quality.sum=0;
+    let next=quality.ratio;
+    // Step down only after three slow stretches in a row (about 4–5 seconds under 33 fps).
+    if(avg>30&&quality.ratio>quality.min){if(++quality.slow>=3){next=Math.max(quality.min,quality.ratio-.25);quality.slow=0;quality.good=0;}}
+    else{quality.slow=0;if(avg<18&&quality.ratio<quality.max&&++quality.good>=2){next=Math.min(quality.max,quality.ratio+.25);quality.good=0;}}
+    if(next!==quality.ratio){quality.ratio=next;renderer.setPixelRatio(next);renderer.setSize(innerWidth,innerHeight);}
+  }
   window.addEventListener('resize', resize); resize();
-  function render(game, bugs, target) {
+  function render(game, target) {
     const now = performance.now();
+    adaptQuality(now-lastFrame);
     const dt = Math.min((now - lastFrame) / 1000, 0.05); lastFrame = now;
     const time = reducedMotion ? 0 : now / 1000;
     const celebrating=game.state==='celebration', crowdMix=city.celebrationMix;
-    const title = game.state === 'title' || game.state === 'celebration';
+    // The deploy intro and the finale show the whole district.
+    const title = game.state === 'title' || game.state === 'celebration' || game.state === 'intro';
     const clock=new Date(), minute=clock.getHours()*60+clock.getMinutes();
     if(minute!==lastMinute){
       lastMinute=minute;const {daylight,phase}=city.getTimeOfDay(clock);currentDaylight=daylight;
       ambient.intensity=.85+daylight*1.55;sun.intensity=.45+daylight*2.95;
       sun.color.set(daylight<.9?'#b8ccff':'#fff1cb');
-      scene.background.set('#101e38').lerp(new THREE.Color('#638b99'),daylight);scene.fog.color.copy(scene.background);
-      nightLamps.forEach(({bulb,light})=>{light.intensity=(1-daylight)*8;bulb.material.emissiveIntensity=1-daylight;});
+      skyBase.set('#101e38').lerp(new THREE.Color('#638b99'),daylight);scene.background.copy(skyBase);scene.fog.color.copy(scene.background);
+      nightLamps.forEach(({bulb})=>{bulb.material.emissiveIntensity=1-daylight;});poolMaterial.opacity=(1-daylight)*.55;
       buildings.forEach(b=>b.materials.forEach(mat=>{if(mat.userData.window){mat.emissive.set('#efc986');mat.emissiveIntensity=(1-daylight)*.55;}}));
       const badge=document.getElementById('time-badge');if(badge)badge.textContent=({night:'☾ NIGHT',dawn:'☀ DAWN',day:'☀ DAY',dusk:'◐ DUSK'})[phase]+' · '+clock.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
     }
@@ -722,7 +906,6 @@ function createWorld(data) {
       model.userData.arms[1].rotation.x=celebrating?-2.6:0;
       const step=citizen.moving?Math.sin(time*9+citizen.x)*0.5:0;
       model.userData.leftLeg.rotation.x=step;model.userData.rightLeg.rotation.x=-step;
-      if(model.userData.bubble) {model.userData.bubble.visible=!celebrating;model.userData.bubble.material.map=citizen.heard?heardTexture:unreadTexture;}
       if(model.userData.hammer) {
         model.userData.hammer.visible=!celebrating;
         const strike=-.8+Math.sin(time*5)*1.1;
@@ -743,6 +926,8 @@ function createWorld(data) {
       driver.userData.leftLeg.rotation.x=walking;driver.userData.rightLeg.rotation.x=-walking;
       if(model.userData.door)model.userData.door.rotation.y=-Math.sin(crowdMix*Math.PI)*1.35;
     }
+    renderChaos(game,now,time);
+    if(portrait&&document.body.classList.contains('dialog-open'))portrait(time);
     for(const {cable,load} of craneParts) {
       const lift=Math.sin(time*0.45)*0.65;
       load.position.y=4.9+lift;
@@ -788,68 +973,7 @@ function createWorld(data) {
       }
     });
     finale.instanceMatrix.needsUpdate=true;if(finale.instanceColor)finale.instanceColor.needsUpdate=true;
-    const caughtCount = bugs.reduce((count, b) => count + Number(b.caught), 0);
-    for (const b of bugs) {
-      if (!bugMeshes.has(b.id)) bugMeshes.set(b.id, bugMesh());
-      const object = bugMeshes.get(b.id);
-      object.userData.warning.visible=!b.caught;object.userData.arc.visible=!b.caught;
-      object.userData.smoke.forEach((puff,i)=>{puff.visible=!b.caught;const age=(time*.5+i/3)%1;puff.position.set(Math.sin(i+time)*.12,1+age,.05);puff.scale.setScalar(.12+age*.3);puff.material.opacity=(1-age)*.6;});
-      object.rotation.z=b.caught?0:Math.sin(time*7)*.06;
-      if (b.caught) {
-        // The pen displays the latest six catches; older catches stay in game state.
-        object.visible = b.cageIdx >= caughtCount - 6;
-        const travel=Math.max(0,Math.min(1,((now-(b.repairedAt||0))/1000-1)/7));
-        const eased=travel*travel*(3-2*travel);
-        const dockX=BUG_CAGE.x + .05 + (b.cageIdx%3)*.4, dockZ=BUG_CAGE.y-.05+(Math.floor(b.cageIdx/3)%2)*.35;
-        object.position.set(THREE.MathUtils.lerp(b.px/32+.3,dockX,eased),.08,THREE.MathUtils.lerp(b.py/32+.4,dockZ,eased));
-        object.rotation.y=travel<1?Math.atan2(dockX-b.px/32,dockZ-b.py/32):0;
-        object.userData.status.material=material('#8fd3a1');
-        object.scale.setScalar(1-eased*.35);
-      } else {
-        object.position.set(b.px / 32 + 0.3, 0.035 + Math.abs(Math.sin(time * 10)) * 0.035, b.py / 32 + 0.4);
-        object.rotation.y = Math.atan2(b.targetTx - b.px / 32, b.targetTy - b.py / 32);
-      }
-    }
-    for(const view of defectViews) {
-      const state=defectState?defectState(view.id):{status:'open',remaining:0,elapsed:0};
-      const repaired=state.status==='fixed', fixing=state.status==='fixing';
-      view.broken.forEach(object=>{object.visible=!repaired;});
-      view.fixed.forEach(object=>{object.visible=repaired;});
-      if(repaired && view.onFixedFrame) view.onFixedFrame();
-      if(view.isLamp && faultyLamp) {
-        if(repaired) {
-          faultyLamp.bulb.material.emissiveIntensity=1-currentDaylight;faultyLamp.light.intensity=(1-currentDaylight)*8;
-          if(faultyLamp.halo) faultyLamp.halo.visible=false;
-        } else {
-          // Irregular flicker at every hour of the day; steady (but still on) with reduced motion.
-          const wave=Math.sin(now/1000*23)+Math.sin(now/1000*7.3)+Math.sin(now/1000*1.7);
-          const on=reducedMotion||wave>-.5;
-          faultyLamp.bulb.material.emissiveIntensity=on?2.6:.04;
-          faultyLamp.light.intensity=on?7:0;
-          if(faultyLamp.halo) faultyLamp.halo.visible=on;
-        }
-      }
-      view.marker.visible=!title && repaired;
-      view.countdown.visible=!title && fixing;
-      view.tech.visible=fixing;
-      if(fixing) {
-        const seconds=Math.ceil(state.remaining/1000);
-        view.countdown.userData.set(Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));
-        // Walk in from the side for the first 2.5 seconds, then work facing the defect.
-        const walk=Math.min(1,state.elapsed/2500), eased=walk*walk*(3-2*walk);
-        const workX=view.x+.95, workZ=view.z+.7, startX=view.x+4.5, startZ=view.z+2.2;
-        view.tech.position.set(THREE.MathUtils.lerp(startX,workX,eased),.06,THREE.MathUtils.lerp(startZ,workZ,eased));
-        const body=view.tech.userData.body, walking=walk<1;
-        body.rotation.y=walking?Math.atan2(workX-startX,workZ-startZ):-Math.PI*.75;
-        const step=walking&&!reducedMotion?Math.sin(time*12)*.5:0;
-        view.tech.userData.leftLeg.rotation.x=step;view.tech.userData.rightLeg.rotation.x=-step;
-        const swing=walking||reducedMotion?0:-.9+Math.sin(time*6)*.8;
-        view.tech.userData.tool.rotation.x=swing;view.tech.userData.arms[1].rotation.x=swing;
-      }
-    }
     clouds.forEach((c, i) => { c.object.position.x = c.x + Math.sin(time * 0.13 + i) * 1.2; });
-    portal.rotation.z = Math.sin(time * 0.6) * 0.05;
-    portalLight.material.opacity = 0.5 + Math.sin(time * 2) * 0.12;
     sparks.count = reducedMotion ? 0 : Math.min(particles.length, 128);
     for (let i = 0; i < sparks.count; i++) {
       const p = particles[i];
