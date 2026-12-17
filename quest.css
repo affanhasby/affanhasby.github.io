@@ -973,7 +973,7 @@ html, body {
 }
 .info-modal .contact-link:hover,
 .info-modal .contact-link:focus-visible { text-decoration-color: currentColor; }
-.info-modal .contact-link::after { content: " ↗"; font-size: 0.85em; opacity: 0.7; }
+
 
 .info-modal .cta {
   display: block;
