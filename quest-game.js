@@ -163,7 +163,7 @@ function updateGuide(dt) {
   }
 }
 
-let sayTimer = null, sayKey = '', quietTimer = null;
+let sayTimer = null, sayKey = '', quietTimer = null, coachHint = null;
 // Shows a line in Affan's speech bubble; `hint` adds a control coach (move | act).
 function say(key, vars = {}, hint = null) {
   const bubble = document.getElementById('guide-bubble');
@@ -178,9 +178,8 @@ function say(key, vars = {}, hint = null) {
   const text = bubble.querySelector('.gb-text');
   const hintEl = bubble.querySelector('.gb-hint');
   hintEl.innerHTML = hint ? coachHTML(hint) : '';
-  hintEl.hidden = !hint;
-  document.body.classList.toggle('coach-move', hint === 'move');
-  document.body.classList.toggle('coach-act', hint === 'act');
+  coachHint = hint;
+  syncCoach();
   clearInterval(sayTimer);
   const plain = html.replace(/<[^>]+>/g, '');
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { text.innerHTML = html; return; }
@@ -201,10 +200,18 @@ function coachHTML(hint) {
     ? `<kbd>E</kbd>${questText('mission.coach.actTouch')}`
     : `<kbd>E</kbd>${questText('mission.coach.act')}`;
 }
-function clearCoach() {
+// The E coach only shows while there is actually something to act on.
+function syncCoach() {
   const hintEl = document.querySelector('#guide-bubble .gb-hint');
-  if (hintEl) hintEl.hidden = true;
-  document.body.classList.remove('coach-move', 'coach-act');
+  if (!hintEl) return;
+  const show = coachHint === 'move' || (coachHint === 'act' && !!game.near);
+  if (hintEl.hidden === show) hintEl.hidden = !show;
+  document.body.classList.toggle('coach-move', coachHint === 'move');
+  document.body.classList.toggle('coach-act', show && coachHint === 'act');
+}
+function clearCoach() {
+  coachHint = null;
+  syncCoach();
 }
 
 // ===== Mission flow =====
@@ -494,6 +501,7 @@ function update(dt) {
     const d = Math.hypot(DEPLOY.x - f.x, DEPLOY.y - f.y);
     if (d < 1.9) consider(d, { type: 'deploy', target: DEPLOY, label: questText('mission.prompt.deploy') });
   }
+  syncCoach();
   updateGuide(dt);
   advanceMission();
 }

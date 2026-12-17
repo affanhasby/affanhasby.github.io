@@ -30,7 +30,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #f5d78e; outline-offs
 .title-actions { display: flex; flex-direction: row; align-items: center; gap: 12px; margin-top: 5px; width: auto; max-width: none; }
 .title-btn { min-width: 0; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600; letter-spacing: .03em; padding: 17px 22px; border: 1px solid #d9e4d240; border-radius: 12px; background: #13363166; color: #f3f4e3; box-shadow: none; text-shadow: none; transform: none; }
 .title-btn.primary { background: #ddefb1; border-color: #ddefb1; color: #183e32; box-shadow: 0 6px 26px #00000018; }
-.title-btn.primary::after { content: ' ↗'; margin-left: 12px; font-size: 18px; }
+
 .title-btn:hover { background: #eaf6cd; color: #183e32; border-color: #eaf6cd; transform: translateY(-2px); box-shadow: 0 8px 25px #00000020; }
 .title-btn.primary:hover { background: #eaf6cd; color: #183e32; box-shadow: 0 8px 25px #00000020; }
 .title-btn.primary:active { box-shadow: none; }
