@@ -96,6 +96,7 @@
     const mode = window.QuestGame?.enterChat?.() ? 'stroll' : 'room';
     session = { gifAsk: 0, mode, instant: !!options.instant && mode === 'room', phase: 'connecting', start: performance.now(), typing: false, last: { me: null, affan: null }, raf: 0 };
     session.el = build();
+    fitKeyboard(true);
     // Folded by default; a visitor who opens the history keeps it open next time.
     if (mode === 'stroll') { let folded = true; try { folded = localStorage.getItem(FOLD_KEY) !== '0'; } catch (e) { /* none */ } fold(folded); }
     tick();
@@ -423,6 +424,24 @@
     }
   }
 
+  // Phones: the on-screen keyboard covers the bottom of the page without resizing it,
+  // so the chat follows the visible area (visualViewport) and sits right above it.
+  function fitKeyboard(on) {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    if (!on) { vv.removeEventListener('resize', fitKeyboard.fit); vv.removeEventListener('scroll', fitKeyboard.fit); return; }
+    fitKeyboard.fit = () => {
+      if (!session) return;
+      const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop), st = session.el.style;
+      st.setProperty('--vv-top', vv.offsetTop + 'px');
+      st.setProperty('--vv-h', vv.height + 'px');
+      st.setProperty('--kb', kb + 'px');
+      session.el.classList.toggle('kb', kb > 80);
+      if (kb > 80) { const log = session.el.querySelector('.talk-room-log'); if (log) log.scrollTop = log.scrollHeight; }
+    };
+    vv.addEventListener('resize', fitKeyboard.fit); vv.addEventListener('scroll', fitKeyboard.fit);
+    fitKeyboard.fit();
+  }
   function end() {
     if (!session) return;
     // Tell Affan how the chat ended (after a timeout he already got a note).
@@ -430,6 +449,7 @@
     else if (session.phase === 'connecting') crisp('do', 'message:send', ['text', t().cancelled]);
     clearTimeout(session.timer);
     cancelAnimationFrame(session.raf);
+    fitKeyboard(false);
     session.el.remove();
     const mode = session.mode;
     session = null;
