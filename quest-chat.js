@@ -372,6 +372,17 @@
     if (!session) return;
     session.raf = requestAnimationFrame(tick);
     const el = session.el;
+    // Walk and talk: tell the camera where the open sky between the top of the visible
+    // area and the chat panel is, so the two walkers stay in the middle of it.
+    if (session.mode === 'stroll') {
+      const box = [...el.querySelectorAll('.talk-live,.talk-card')].map(n => n.getBoundingClientRect()).find(r => r.height > 0);
+      const canvas = document.querySelector('#game-root canvas')?.getBoundingClientRect();
+      if (canvas && canvas.height) {
+        const top = Math.max(canvas.top, window.visualViewport ? visualViewport.offsetTop : 0);
+        const bottom = Math.min(canvas.bottom, box ? box.top : canvas.bottom);
+        window.QuestChatView = { frac: Math.min(.5, Math.max(.12, ((top + bottom) / 2 - canvas.top) / canvas.height)) };
+      }
+    }
     if (session.phase === 'connecting') {
       const left = Math.max(0, WAIT_MS - (performance.now() - session.start)) / 1000;
       const clock = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
@@ -432,12 +443,16 @@
     if (!on) { vv.removeEventListener('resize', fitKeyboard.fit); vv.removeEventListener('scroll', fitKeyboard.fit); return; }
     fitKeyboard.fit = () => {
       if (!session) return;
-      const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop), st = session.el.style;
+      // The layout height stays put when the keyboard opens (on iOS innerHeight does
+      // not), so the keyboard is whatever of it lies below the visible area.
+      const full = session.el.clientHeight || document.documentElement.clientHeight;
+      const kb = Math.max(0, full - vv.height - vv.offsetTop), open = vv.height < full - 120, st = session.el.style;
       st.setProperty('--vv-top', vv.offsetTop + 'px');
       st.setProperty('--vv-h', vv.height + 'px');
       st.setProperty('--kb', kb + 'px');
-      session.el.classList.toggle('kb', kb > 80);
-      if (kb > 80) { const log = session.el.querySelector('.talk-room-log'); if (log) log.scrollTop = log.scrollHeight; }
+      const was = session.el.classList.contains('kb');
+      session.el.classList.toggle('kb', open);
+      if (open && !was) { const log = session.el.querySelector('.talk-room-log'); if (log) log.scrollTop = log.scrollHeight; }
     };
     vv.addEventListener('resize', fitKeyboard.fit); vv.addEventListener('scroll', fitKeyboard.fit);
     fitKeyboard.fit();
@@ -450,6 +465,7 @@
     clearTimeout(session.timer);
     cancelAnimationFrame(session.raf);
     fitKeyboard(false);
+    window.QuestChatView = null;
     session.el.remove();
     const mode = session.mode;
     session = null;

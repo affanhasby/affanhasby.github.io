@@ -1062,6 +1062,7 @@ function createWorld(data) {
   if(post)post.enabled=true;
   let tiltMix=1;
 
+  let viewFrac = .5;
   const projected = new THREE.Vector3();
   const desiredFocus = new THREE.Vector3();
   const orbitOffset = new THREE.Vector3(), UP_AXIS = new THREE.Vector3(0, 1, 0);
@@ -1118,12 +1119,17 @@ function createWorld(data) {
     zoomHeight += (targetHeight - zoomHeight) * blend;
     if (flying) desiredFocus.set(DEPLOY.x, 3.2, DEPLOY.y);
     // While chatting, the chat panel fills the lower screen: frame the walkers higher up.
-    else desiredFocus.set(title ? 28 : game.player.x / 32 + 0.32, celebrating?3:0, title ? 17 : game.player.y / 32 + 0.4 + (game.state === 'chat' ? (aspect < 1 ? 6 : 4.6) : 0));
+    else desiredFocus.set(title ? 28 : game.player.x / 32 + 0.32, celebrating?3:0, title ? 17 : game.player.y / 32 + 0.4);
+    // While chatting, the chat panel (and on phones the keyboard) covers the lower
+    // screen: the chat reports where the open area's middle is, and the frame shifts so
+    // the two walkers sit there.
+    const wantFrac = game.state === 'chat' && window.QuestChatView ? window.QuestChatView.frac : .5;
+    viewFrac += (wantFrac - viewFrac) * blend;
     focus.lerp(desiredFocus, flying && !reducedMotion ? 1 - Math.exp(-dt * 2.2) : blend);
     orbitOffset.copy(offset).applyAxisAngle(UP_AXIS, cine.angle);
     camera.position.copy(focus).add(orbitOffset); camera.lookAt(focus);
     camera.left = -zoomHeight * aspect / 2; camera.right = zoomHeight * aspect / 2;
-    camera.top = zoomHeight / 2; camera.bottom = -zoomHeight / 2;
+    camera.top = zoomHeight * viewFrac; camera.bottom = camera.top - zoomHeight;
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     player.position.set(game.player.x / 32 + 0.32, 0.03, game.player.y / 32 + 0.4);
     const body = player.userData.body;
