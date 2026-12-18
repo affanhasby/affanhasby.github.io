@@ -109,3 +109,19 @@ body.talking .dpad,body.talking #action-btn,body.talking .quest-log,body.talking
 .talk-head .talk-fold{margin-left:auto}
 .talk-head .talk-fold+.talk-end{margin-left:0}
 .talk.folded .talk-live .talk-log{display:none}
+/* Phones: 16px text keeps iOS from zooming the page when a field gets focus, the
+   header never wraps, and with the keyboard up the chat fits the visible area. */
+.talk-head .talk-ghost{white-space:nowrap}
+.talk-head{min-width:0}
+@media(pointer:coarse),(max-width:700px){
+  .talk-form input,.talk-gif-q{font-size:16px}
+  .talk-live{box-sizing:border-box;width:calc(100vw - 16px)}
+  .talk-head{gap:6px;font-size:10px}
+  .talk-head .talk-ghost{padding:6px 10px}
+}
+.talk.kb .talk-live{bottom:calc(var(--kb,0px) + 8px)}
+.talk.kb .talk-log{max-height:min(18vh,140px)}
+.talk.room.kb{top:var(--vv-top,0);bottom:auto;height:var(--vv-h,100%);padding:0}
+.talk.room.kb .talk-room{height:100%;border-radius:0;border:0}
+.talk.kb .talk-tray .talk-gif-grid{height:120px}
+.talk.kb .talk-grid.emoji{max-height:110px}
