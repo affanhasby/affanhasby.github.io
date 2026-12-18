@@ -140,6 +140,7 @@ const feet = () => ({ x: (game.player.x + 10) / TILE, y: (game.player.y + 19) / 
 function corridor(y) { return y < 12 ? 9.8 : y > 27 ? 25.6 : y; }
 function guideTo(x, y) {
   const g = game.guide, path = [], cy = corridor(g.y);
+  g.following = false;
   if (Math.abs(cy - g.y) > 0.1) path.push({ x: g.x, y: cy });
   path.push({ x, y: cy }, { x, y });
   g.path = path;
@@ -147,13 +148,18 @@ function guideTo(x, y) {
 function updateGuide(dt) {
   const g = game.guide, f = feet();
   const toPlayer = Math.hypot(f.x - g.x, f.y - g.y);
+  if (game.step === 'free' && g.visible && !g.stay && !g.path.length && toPlayer > 5 && performance.now() > (g.followAt || 0)) {
+    g.followAt = performance.now() + 1200;
+    guideTo(f.x + (g.x < f.x ? -1.3 : 1.3), f.y);
+    g.following = true;
+  }
   if (g.path.length && performance.now() > g.hold) {
     // Wait when the player falls far behind; hurry when they are already ahead.
     const goal = g.path[g.path.length - 1];
     const playerAhead = Math.hypot(goal.x - f.x, goal.y - f.y) < Math.hypot(goal.x - g.x, goal.y - g.y);
-    if (toPlayer > 8 && !playerAhead) { g.moving = false; g.angle = Math.atan2(f.x - g.x, f.y - g.y); g.wave = true; return; }
-    const p = g.path[0], dx = p.x - g.x, dy = p.y - g.y, d = Math.hypot(dx, dy), step = (playerAhead && toPlayer > 4 ? 7 : 4.3) * dt;
-    if (d <= step) { g.x = p.x; g.y = p.y; g.path.shift(); }
+    if (toPlayer > 8 && !playerAhead && !g.following) { g.moving = false; g.angle = Math.atan2(f.x - g.x, f.y - g.y); g.wave = true; return; }
+    const p = g.path[0], dx = p.x - g.x, dy = p.y - g.y, d = Math.hypot(dx, dy), step = ((playerAhead || g.following) && toPlayer > 4 ? 7 : 4.3) * dt;
+    if (d <= step) { g.x = p.x; g.y = p.y; g.path.shift(); if (!g.path.length) g.following = false; }
     else { g.x += dx / d * step; g.y += dy / d * step; }
     g.moving = true; g.wave = false; g.angle = Math.atan2(dx, dy);
   } else {
@@ -161,6 +167,65 @@ function updateGuide(dt) {
     if (toPlayer > 0.5) g.angle = Math.atan2(f.x - g.x, f.y - g.y);
     g.wave = toPlayer > 3;
   }
+}
+
+// ===== Walk and talk: the player and Affan stroll the district while chatting =====
+// A loop along the open plaza; both walk it at a relaxed pace, Affan at the
+// player's shoulder. The camera follows the player as usual.
+const STROLL = [{ x: 10, y: 17.2 }, { x: 46, y: 17.2 }, { x: 46, y: 23.2 }, { x: 10, y: 23.2 }];
+const stroll = { walking: false, leg: 0, back: 'playing' };
+function enterChat() {
+  if (!['playing', 'celebration'].includes(game.state) || !window.QuestWorld3D) return false;
+  resetAllInput();
+  stroll.back = 'playing'; stroll.walking = false;
+  game.state = 'chat'; game.player.moving = false;
+  const f = feet();
+  Object.assign(game.guide, { x: f.x + 1.1, y: f.y + 0.1, visible: true, path: [], moving: false, wave: true, quiet: true });
+  document.body.classList.add('talking');
+  return true;
+}
+function startStroll() {
+  if (game.state !== 'chat' || stroll.walking) return;
+  // Join the loop at the nearest corner.
+  const f = feet();
+  let best = 1e9;
+  STROLL.forEach((p, i) => { const d = Math.hypot(p.x - f.x, p.y - f.y); if (d < best) { best = d; stroll.leg = i; } });
+  stroll.walking = true;
+}
+function exitChat() {
+  stroll.walking = false;
+  document.body.classList.remove('talking');
+  if (game.state !== 'chat') return;
+  game.state = stroll.back; game.player.moving = false;
+  // After a chat Affan stays where they parted instead of tagging along.
+  Object.assign(game.guide, { moving: false, wave: true, quiet: false, path: [], following: false, stay: true });
+  game.step = 'free'; say('bye');
+  resetAllInput();
+}
+function updateStroll(dt) {
+  const g = game.guide, p = game.player, f = feet();
+  if (!stroll.walking) {
+    p.moving = false; g.moving = false; g.wave = true;
+    g.angle = Math.atan2(f.x - g.x, f.y - g.y);
+    return;
+  }
+  const goal = STROLL[stroll.leg], dx = goal.x - f.x, dy = goal.y - f.y, d = Math.hypot(dx, dy);
+  if (d < 0.12) { stroll.leg = (stroll.leg + 1) % STROLL.length; return; }
+  const ux = dx / d, uy = dy / d, step = Math.min(d, 1.9 * dt);
+  p.x += ux * step * TILE; p.y += uy * step * TILE; p.moving = true;
+  p.dir = Math.abs(ux) > Math.abs(uy) ? (ux < 0 ? 'left' : 'right') : (uy < 0 ? 'up' : 'down');
+  // Affan walks beside the player, half a step back, on the side facing the camera
+  // (south when walking east or west), so both stay visible.
+  let sx = -uy, sy = ux;
+  if (sy < -0.01 || (Math.abs(sy) <= 0.01 && sx < 0)) { sx = -sx; sy = -sy; }
+  const tx = f.x + ux * (step - 0.45) + sx * 0.95, ty = f.y + uy * (step - 0.45) + sy * 0.95;
+  const gx = tx - g.x, gy = ty - g.y, gd = Math.hypot(gx, gy), gs = Math.min(gd, (gd > 0.4 ? 3.2 : 2.1) * dt);
+  if (gd > 0.001) { g.x += gx / gd * gs; g.y += gy / gd * gs; }
+  g.moving = gd > 0.02; g.wave = false; g.angle = Math.atan2(ux, uy);
+}
+function chatPositions() {
+  const f = feet();
+  return { me: { x: f.x * TILE, y: f.y * TILE }, affan: { x: game.guide.x * TILE, y: game.guide.y * TILE } };
 }
 
 let sayTimer = null, sayKey = '', quietTimer = null, coachHint = null;
@@ -173,7 +238,7 @@ function say(key, vars = {}, hint = null) {
   sayKey = key + JSON.stringify(vars);
   // The closing thank-you fades away so Affan's bubble doesn't trail the player forever.
   game.guide.quiet = false; clearTimeout(quietTimer);
-  if (key === 'free') quietTimer = setTimeout(() => { game.guide.quiet = true; }, 6000);
+  if (key === 'free' || key === 'bye') quietTimer = setTimeout(() => { game.guide.quiet = true; }, 6000);
   bubble.querySelector('.gb-name').innerHTML = `Affan <span>${questText('mission.role')}</span>`;
   const text = bubble.querySelector('.gb-text');
   const hintEl = bubble.querySelector('.gb-hint');
@@ -317,6 +382,7 @@ function deployProduction() {
   if (game.heal.has('deploy') || game.state !== 'playing') return;
   game.state = 'deploying'; game.step = 'deploying';
   resetAllInput(); clearCoach();
+  clearTimeout(reportTimer); document.querySelector('.quest-log')?.classList.add('minimized');
   const overlay = document.getElementById('deploy-overlay');
   overlay.innerHTML = `<div class="deploy-card"><div class="deploy-line">🚀 ${questText('mission.prodDeploy')}</div><div class="deploy-bar"><i></i></div></div>`;
   overlay.className = 'deploy-overlay prod';
@@ -329,13 +395,13 @@ function deployProduction() {
     overlay.innerHTML = `<div class="deploy-card"><div class="deploy-alert ok">${questText('mission.prodLive')}</div></div>`;
     emitParticles(DEPLOY.x * TILE, DEPLOY.y * TILE, { count: 40, colors: ['#4fd1a5', '#ffffff', '#ffd66b'], speed: 190, life: 1.1 });
     window.GameAudio?.questUpdate?.();
-  }, 2000);
+  }, 2600);
   setTimeout(() => {
     overlay.className = 'deploy-overlay';
     game.state = 'celebration'; game.celebrationTime = performance.now();
     window.GameAudio?.celebrate?.();
-  }, 3600);
-  setTimeout(() => openStory('final', openFinale), 7200);
+  }, 5200);
+  setTimeout(() => openStory('final', openFinale), 8800);
 }
 function elapsedLabel() {
   const s = Math.max(1, Math.round((game.finishedAt - game.startTime) / 1000));
@@ -439,13 +505,12 @@ function openCareer() {
 // ===== Update =====
 function update(dt) {
   if (game.state === 'fixing' && performance.now() - game.fixing.start >= FIX_MS) finishFix();
+  if (game.state === 'chat') { updateStroll(dt); return; }
   if (game.state !== 'playing') return;
 
-  // Drop movement keys whose keyup never arrived (OS gestures, focus changes).
-  const now = Date.now();
-  for (const k of MOVE_KEYS) {
-    if (game.keys.has(k) && now - (keyTime.get(k) || 0) > 800) { game.keys.delete(k); keyTime.delete(k); }
-  }
+  // Held keys stay held until their keyup. (A timeout here used to drop a key that was
+  // still down: macOS only repeats the last key pressed, so W+D lost W after 0.8 s.)
+  // Lost keyups are handled by blur, visibility and the Cmd/Ctrl/Alt rules below.
   let dx = 0, dy = 0;
   if (game.keys.has('arrowup') || game.keys.has('w')) dy -= 1;
   if (game.keys.has('arrowdown') || game.keys.has('s')) dy += 1;
@@ -501,6 +566,10 @@ function update(dt) {
     const d = Math.hypot(DEPLOY.x - f.x, DEPLOY.y - f.y);
     if (d < 1.9) consider(d, { type: 'deploy', target: DEPLOY, label: questText('mission.prompt.deploy') });
   }
+  if (game.step === 'free' && game.guide.visible && window.QuestChat) {
+    const g = game.guide, d = Math.hypot(g.x - f.x, g.y - f.y);
+    if (d < 1.8) consider(d, { type: 'talk', target: { x: g.x, y: g.y - 0.6 }, label: questText('mission.prompt.talk') });
+  }
   syncCoach();
   updateGuide(dt);
   advanceMission();
@@ -546,6 +615,7 @@ function interact() {
   else if (t.type === 'system' && t.target.id === 'auto') runRegression();
   else if (t.type === 'site') startFix(t.target);
   else if (t.type === 'deploy') deployProduction();
+  else if (t.type === 'talk') window.openCrispChat?.();
 }
 
 // ===== UI =====
@@ -641,7 +711,8 @@ function updateReport() {
 let reportTimer = null;
 function flashReport() {
   const panel = document.querySelector('.quest-log');
-  if (!panel || innerWidth < 900) return;
+  // The deploy cinematic and celebration keep the screen clear.
+  if (!panel || innerWidth < 900 || ['deploying', 'celebration'].includes(game.state)) return;
   panel.classList.remove('minimized');
   clearTimeout(reportTimer);
   reportTimer = setTimeout(() => panel.classList.add('minimized'), 4500);
@@ -673,6 +744,13 @@ function updateUI() {
     if (d < 100) { zone = b.name; break; }
   }
   // Only touch the DOM when the text actually changes.
+  const talkBtn = document.getElementById('talk-btn');
+  if (talkBtn) {
+    const on = game.heal.has('deploy') && game.state === 'playing' && !!window.QuestChat;
+    if (talkBtn.hidden === on) talkBtn.hidden = !on;
+    const label = questText('hud.talk');
+    if (talkBtn.dataset.label !== label) { talkBtn.dataset.label = label; talkBtn.querySelector('.talk-label').textContent = label; talkBtn.setAttribute('aria-label', questText('mission.prompt.talk')); }
+  }
   const zoneEl = document.getElementById('zone-name'), zoneLabel = document.getElementById('zone-label'), zl = questText('hud.zone');
   if (zoneEl.textContent !== zone) zoneEl.textContent = zone;
   if (zoneLabel.textContent !== zl) zoneLabel.textContent = zl;
@@ -852,6 +930,8 @@ window.addEventListener('keydown', e => {
   if (k === 'e' || k === 'enter' || k === ' ') interact();
 });
 window.addEventListener('keyup', e => {
+  // macOS sends no keyup for keys released while Cmd was down.
+  if (e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt') { clearMovementKeys(); return; }
   const byCode = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd' }[e.code];
   game.keys.delete(e.key.toLowerCase()); if (byCode) game.keys.delete(byCode);
 });
@@ -1094,7 +1174,7 @@ function setLanguage(lang) {
   const current = document.querySelector('#guide-bubble .gb-text');
   if (game.guide.visible && current) {
     const step = { move: ['move', 'move'], 'to-ai': [game.aiPrompted ? 'pressAi' : 'follow', game.aiPrompted ? 'act' : null], scan: ['scan'],
-      'to-regress': ['regress', 'act'], 'to-deploy': ['toDeploy', 'act'], free: ['free'] }[game.step];
+      'to-regress': ['regress', 'act'], 'to-deploy': ['toDeploy', 'act'], free: [game.guide.stay ? 'bye' : 'free'] }[game.step];
     if (step) say(step[0], {}, step[1] || null);
     else if (game.target && game.step === 'hunt') say('nextBug', { company: siteCard(game.target.id).title });
   }
@@ -1120,7 +1200,8 @@ function setupActionBtn() {
   btn.addEventListener('click', act);
 }
 
-window.QuestGame = { openCV: () => openCareer(), openInfoModal, startGame, closeInfoModal, setLanguage, toggleMute, toggleQuestLog };
+window.QuestGame = { openCV: () => openCareer(), openInfoModal, startGame, closeInfoModal, setLanguage, toggleMute, toggleQuestLog,
+  enterChat, startStroll, exitChat, chatPositions };
 window.QuestWorldData = () => ({ BUILDINGS, SIGNPOST, particles, SYSTEMS, SITES, HEAL, DEPLOY, healTime, siteCard });
 
 document.addEventListener('DOMContentLoaded', () => {

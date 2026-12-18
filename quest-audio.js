@@ -102,6 +102,17 @@
     });
   }
   const run=(notes,gain,duration)=>notes.forEach((f,i)=>mallet(f,duration,gain,i*.06));
+  // Distant thunder: low-passed noise with a slow roll-off, quiet under the music.
+  function thunder(){
+    if(muted||document.hidden||!ensureSfx()||ctx.state!=='running')return;
+    const t=ctx.currentTime+.35,len=2.6,buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*len),ctx.sampleRate),data=buffer.getChannelData(0);
+    let last=0;for(let i=0;i<data.length;i++){last=(last+.04*(Math.random()*2-1))/1.04;data[i]=last*3.2;}
+    const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),envelope=ctx.createGain();
+    src.buffer=buffer;filter.type='lowpass';filter.frequency.setValueAtTime(420,t);filter.frequency.exponentialRampToValueAtTime(90,t+len);
+    src.connect(filter);filter.connect(envelope);envelope.connect(sfx);
+    envelope.gain.setValueAtTime(0,t);envelope.gain.linearRampToValueAtTime(.9,t+.12);envelope.gain.exponentialRampToValueAtTime(.0001,t+len);
+    src.start(t);src.stop(t+len);src.onended=()=>{src.disconnect();filter.disconnect();envelope.disconnect();};
+  }
 
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){music?.pause();ctx?.suspend().catch(()=>{});}else if(started&&!muted)start();
@@ -117,5 +128,6 @@
     questUpdate:()=>run([F4,A4,C5,F5],.20,.65),
     factPing:()=>{mallet(C6,.5,.13);mallet(G6,.6,.08,.05);},
     catchBug:()=>run([C5,F5,A5],.19,.42),
-    celebrate:()=>run([F4,A4,C5,F5,A5,C6],.22,1.4)};
+    celebrate:()=>run([F4,A4,C5,F5,A5,C6],.22,1.4),
+    thunder};
 })();

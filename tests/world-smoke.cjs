@@ -157,7 +157,8 @@ async function load(file) {
   class MockRenderer {
     constructor() { this.domElement = element('3d-canvas'); this.shadowMap = {}; }
     setPixelRatio() {} setSize() {}
-    render(scene, camera) { capturedScene = scene; capturedCamera = camera; frames++; }
+    // The city scene has fog; overlays (storm vignette, rainbow) are drawn in a second pass.
+    render(scene, camera) { if (scene.fog) { capturedScene = scene; capturedCamera = camera; frames++; } }
   }
   globals.__THREE = { ...three.namespace, WebGLRenderer: MockRenderer };
   const source = fs.readFileSync(path.join(root, 'quest-world-3d.js'), 'utf8')
