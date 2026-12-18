@@ -131,7 +131,14 @@ body.talking .dpad,body.talking #action-btn,body.talking .quest-log,body.talking
   .talk-live .talk-tray{order:3;margin:8px 0 0}
   .talk-live .talk-log{max-height:22vh}
 }
-@media(max-width:560px){.talk.room{top:0;bottom:auto;height:var(--vv-h,100%)}.talk.room .talk-room{height:100%}}
+/* Phone chat room: header, then the message box, then the messages, newest first;
+   nothing sits low enough for the keyboard to cover, so the page never slides. */
+@media(max-width:560px){.talk.room{top:0;bottom:0;height:auto}.talk.room .talk-room{height:100%}}
+.talk.room.top .talk-room-head{order:0}
+.talk.room.top .talk-room-form{order:1;border-top:0;border-bottom:1px solid #9ff0b826}
+.talk.room.top .talk-tray{order:2;border-top:0;border-bottom:1px solid #9ff0b826}
+.talk.room.top .talk-room-body{order:3}
+.talk.room.top .talk-room-log{padding-top:14px}
 html.talk-lock,html.talk-lock body{overflow:hidden;overscroll-behavior:none}
 html.talk-lock body{position:fixed;left:0;right:0}
 @media(pointer:coarse),(max-width:700px){body.talking .hud-top{visibility:hidden}}
