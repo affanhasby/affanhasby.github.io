@@ -119,7 +119,7 @@ body.talking .dpad,body.talking #action-btn,body.talking .quest-log,body.talking
   .talk-head{gap:6px;font-size:10px}
   .talk-head .talk-ghost{padding:6px 10px}
 }
-.talk.kb .talk-log{max-height:min(18vh,140px)}
+.talk.kb .talk-live .talk-log{max-height:min(18vh,140px)}
 .talk.kb .talk-tray .talk-gif-grid{height:120px}
 .talk.kb .talk-grid.emoji{max-height:110px}
 /* Phones: the walk-and-talk chat sits at the top, out of the keyboard's way (its tray
