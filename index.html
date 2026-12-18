@@ -20,72 +20,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="quest.css?v=30" />
-<link rel="stylesheet" href="quest-world.css?v=6" />
+<link rel="stylesheet" href="quest.css?v=31" />
+<link rel="stylesheet" href="quest-world.css?v=7" />
 
-<!-- Crisp Chat (hidden by default, opened from Park Signpost CTA) -->
-<style>
-  /* Make sure Crisp chat sits ABOVE the info modal on all devices */
-  #crisp-chatbox, .crisp-client { z-index: 9999999 !important; }
-  html.chat-open, html.chat-open body { background: #121212 !important; overflow: hidden; }
-</style>
-<script type="text/javascript">
-  window.$crisp = [];
-  window.CRISP_WEBSITE_ID = "b908d234-adf2-422d-9f02-f7f52081ff14";
-  // Hide launcher immediately; only show when user clicks "HUBUNGI AFFAN"
-  window.$crisp.push(["safe", true]);
-  window.$crisp.push(["do", "chat:hide"]);
-  // Re-hide whenever the user closes the chat
-  window.$crisp.push(["on", "chat:closed", function () {
-    window.$crisp.push(["do", "chat:hide"]);
-  }]);
-  // On phones Crisp opens full screen, but iOS Safari draws the page behind its
-  // see-through toolbars. Match the page to the chat while it is open.
-  (function () {
-    var meta;
-    function chatBackdrop(open) {
-      if (open && !window.matchMedia("(max-width: 640px)").matches) return;
-      document.documentElement.classList.toggle("chat-open", open);
-      if (open && !meta) { meta = document.createElement("meta"); meta.name = "theme-color"; meta.content = "#121212"; document.head.appendChild(meta); }
-      if (!open && meta) { meta.remove(); meta = null; }
-    }
-    window.$crisp.push(["on", "chat:opened", function () { chatBackdrop(true); }]);
-    // Crisp keeps one handler per event, so this one also re-hides the launcher.
-    window.$crisp.push(["on", "chat:closed", function () { chatBackdrop(false); window.$crisp.push(["do", "chat:hide"]); }]);
-  })();
-  (function () {
-    var d = document;
-    var s = d.createElement("script");
-    s.src = "https://client.crisp.chat/l.js";
-    s.async = 1;
-    d.getElementsByTagName("head")[0].appendChild(s);
-  })();
-
-  // Called by the Park Signpost "HUBUNGI AFFAN" button
-  window.openCrispChat = function () {
-    try {
-      // Close the info modal first — on mobile, Crisp goes full-screen and
-      // the modal would otherwise sit on top and block the chat.
-      if (window.QuestGame && window.QuestGame.closeInfoModal) {
-        // Temporarily disable Crisp auto-hide so closeInfoModal doesn't hide us
-        window._suppressCrispHide = true;
-        window.QuestGame.closeInfoModal();
-        window._suppressCrispHide = false;
-      }
-      // In the game: talk to Affan in the district itself (see quest-chat.js).
-      if (window.QuestChat && window.QuestChat.start()) return;
-      // If Crisp is blocked (ad blockers) or still loading, fall back to email.
-      if (!(window.$crisp && window.$crisp.is)) {
-        var mail = document.querySelector('#contact-email-value a');
-        if (mail) window.location.href = mail.href;
-        return;
-      }
-      window.$crisp.push(["do", "chat:show"]);
-      window.$crisp.push(["do", "chat:open"]);
-    } catch (e) { /* no-op */ }
-  };
-</script>
-<link rel="stylesheet" href="quest-experience.css?v=14" />
+<link rel="stylesheet" href="quest-experience.css?v=17" />
+<link rel="stylesheet" href="quest-chat.css?v=9" />
 </head>
 <body>
 
@@ -98,7 +37,6 @@
       <div class="title-3d">
         <div class="title-3d-line line-1" data-text="AFFAN’S">Affan’s</div>
         <div class="title-3d-line line-2" data-text="CAREER DISTRICT">career district.</div>
-        <div class="title-splash" id="title-splash">Catch them all!</div>
       </div>
     </div>
     <div class="title-subtitle-3d" id="title-subtitle">Fix. Ship. Meet Affan.</div>
@@ -137,7 +75,6 @@
 <!-- Game -->
 <div id="game-root"></div>
 <div id="chaos-overlay" aria-hidden="true"></div>
-<div id="city-status" class="city-status" role="status" aria-live="polite"></div>
 
 <!-- Shown only when WebGL2 is unavailable or the GPU context is lost. -->
 <div id="world-unavailable" class="world-unavailable" style="display:none">
@@ -260,14 +197,14 @@
   <button class="action-btn" id="action-btn">E</button>
 </div>
 
-<script src="quest-i18n.js?v=27"></script>
-<script src="quest-audio.js?v=13"></script>
-<script src="quest-city.js?v=6"></script>
+<script src="quest-i18n.js?v=28"></script>
+<script src="quest-audio.js?v=14"></script>
+<script src="quest-city.js?v=7"></script>
 <script src="quest-experience.js?v=14"></script>
-<script src="quest-game.js?v=46"></script>
-<script src="quest-chat.js?v=4"></script>
+<script src="quest-game.js?v=52"></script>
+<script src="quest-chat.js?v=16"></script>
 <!-- Classic bundle also works when this page is opened directly via file://. -->
-<script src="quest-world.bundle.js?v=41"></script>
+<script src="quest-world.bundle.js?v=44"></script>
 </body>
 </html>
 

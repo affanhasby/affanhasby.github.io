@@ -31,11 +31,11 @@ const onDisk=src=>fs.existsSync(path.join(root,src));
  // Day and night are different files; dawn shares the night render and must not reload.
  phase='night';assert.equal(audio.syncPhase(),true,'night is a different arrangement');
  tick(60);
- assert.match(media.src,/night\.wav$/);assert(onDisk(media.src),'the night render ships');
+ assert.match(media.src,/night\.flac$/);assert(onDisk(media.src),'the night render ships');
  assert(!media.paused,'music resumes after the swap');assert(media.volume>=.3,'and fades back up');
  phase='dawn';assert.equal(audio.syncPhase(),false,'dawn reuses the night track, no reload');
  phase='day';assert.equal(audio.syncPhase(),true);tick(60);
- assert.match(media.src,/day\.wav$/);
+ assert.match(media.src,/day\.flac$/);
 
  await audio.toggle();assert(audio.isMuted());assert(media.paused);
  await audio.toggle();assert(!audio.isMuted());assert(!media.paused);
@@ -47,13 +47,16 @@ const onDisk=src=>fs.existsSync(path.join(root,src));
  for(const name of ['footstep','dialogTick','dialogOpen','questUpdate','factPing','catchBug','celebrate'])
   assert.doesNotThrow(()=>audio[name](),`${name} survives without Web Audio`);
 
- for(const file of ['assets/career-district-theme-day.wav','assets/career-district-theme-night.wav']){
-  const wav=fs.readFileSync(path.join(root,file));
-  assert.equal(wav.toString('ascii',0,4),'RIFF',`${file} is a WAV`);
-  let energy=0,peak=0;
-  for(let i=44;i<wav.length;i+=2){const v=wav.readInt16LE(i)/32768;energy+=v*v;peak=Math.max(peak,Math.abs(v));}
-  assert(Math.sqrt(energy/((wav.length-44)/2))>.1,`${file} contains an audible signal`);
-  assert(peak<.99,`${file} does not clip`);
+ // Lossless FLAC: read STREAMINFO for the format and length of each render.
+ for(const [file,seconds] of [['assets/career-district-theme-day.flac',80],['assets/career-district-theme-night.flac',49]]){
+  const flac=fs.readFileSync(path.join(root,file));
+  assert.equal(flac.toString('ascii',0,4),'fLaC',`${file} is FLAC`);
+  const info=flac.subarray(8,8+34);
+  const rate=(info[10]<<12)|(info[11]<<4)|(info[12]>>4), channels=((info[12]>>1)&7)+1;
+  const samples=((info[13]&15)*2**32)+info.readUInt32BE(14);
+  assert.equal(rate,22050,`${file} keeps the 22.05 kHz render`);assert.equal(channels,2);
+  assert(Math.abs(samples/rate-seconds)<1,`${file} is the full ${seconds}s loop`);
+  assert(flac.length>500000,`${file} carries real audio`);
  }
- console.log('PASS: blocked-play retry, native music without Web Audio, day/night phase swap, shared dawn+night track, mute/unmute, tab pause/resume, file error, silent-safe effects, two valid non-silent WAVs. Hardware output not tested.');
+ console.log('PASS: blocked-play retry, native music without Web Audio, day/night phase swap, shared dawn+night track, mute/unmute, tab pause/resume, file error, silent-safe effects, two full-length lossless FLAC renders. Hardware output not tested.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

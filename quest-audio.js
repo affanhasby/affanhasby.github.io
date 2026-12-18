@@ -4,7 +4,7 @@
   const VOLUME=.42;
   // Two renders cover the four phases: the quiet one carries dawn and night.
   const TRACK={day:'day',dusk:'day',dawn:'night',night:'night'};
-  const source=name=>`assets/career-district-theme-${name}.wav`;
+  const source=name=>`assets/career-district-theme-${name}.flac`;
   // F major, matching the score, so effects never fight the music.
   const F4=349.23,G4=392,A4=440,C5=523.25,E5=659.25,F5=698.46,A5=880,C6=1046.5,G6=1568;
   const CHIRP=[F5,784,A5,C6,1174.7];   // F-major pentatonic for dialogue blips

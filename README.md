@@ -23,10 +23,10 @@ do not need rebuilding.
 ## Editing the music
 
 Music is generated, not recorded. `scripts/build-ambient.py` renders two moods
-from one eight-bar score: `career-district-theme-day.wav` (96 BPM, full bossa
-groove) and `career-district-theme-night.wav` (78 BPM, no percussion, longer
+from one eight-bar score: `career-district-theme-day.flac` (96 BPM, full bossa
+groove) and `career-district-theme-night.flac` (78 BPM, no percussion, longer
 mallet decay). Run `python scripts/build-ambient.py` after editing the score;
-NumPy is required. It is an original city-lounge piece with no sampled or
+NumPy and either macOS `afconvert` or `ffmpeg` (for the lossless FLAC encode) are required. It is an original city-lounge piece with no sampled or
 transcribed soundtrack material, and the script asserts that every melody note,
 chord voicing and bass tone belongs to the bar's harmony, that neither render is
 silent, and that neither clips.

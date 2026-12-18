@@ -7,7 +7,7 @@ soundtrack material.
 
 Render with NumPy:  python scripts/build-ambient.py
 """
-import math, wave
+import math, shutil, subprocess, wave
 from pathlib import Path
 import numpy as np
 
@@ -198,12 +198,18 @@ def build(spec):
     assert rms > 0.11, f"{spec['name']}: too quiet for the audio check, RMS {rms:.3f}"
     assert peak < 0.99, f"{spec['name']}: clipping at peak {peak:.3f}"
 
-    output = Path(f"assets/career-district-theme-{spec['name']}.wav")
-    with wave.open(str(output), 'wb') as wav:
+    # The site ships lossless FLAC: half the size of WAV, same samples, gapless loop.
+    master = Path(f"assets/career-district-theme-{spec['name']}.wav")
+    with wave.open(str(master), 'wb') as wav:
         wav.setnchannels(2)
         wav.setsampwidth(2)
         wav.setframerate(SR)
         wav.writeframes((mix * 32767).astype('<i2').tobytes())
+    output = master.with_suffix('.flac')
+    encoder = (['afconvert', '-f', 'flac', '-d', 'flac', str(master), str(output)] if shutil.which('afconvert')
+               else ['ffmpeg', '-y', '-loglevel', 'error', '-i', str(master), '-c:a', 'flac', str(output)])
+    subprocess.run(encoder, check=True)
+    master.unlink()
     print(f'{output}: {n / SR:.1f}s stereo, {bpm} BPM, peak={peak:.3f}, '
           f'RMS={rms:.3f}, {output.stat().st_size / 1048576:.2f} MB')
 

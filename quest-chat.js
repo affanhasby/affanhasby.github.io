@@ -3,8 +3,18 @@
    1. Connecting: Crisp sends Affan a "someone wants to talk" message, the game waits.
    2. Live: on Affan's first reply both characters start strolling the district, and
       messages appear as speech bubbles over their heads.
-   3. Away: no reply within 3 minutes, so the game offers Affan's email instead. */
+   3. Away: no reply within 3 minutes, so the game offers Affan's email instead.
+   Where there is no game to walk in (the title screen, the resume page) the same
+   chat opens as a chat room instead. */
 (function () {
+  // Crisp carries the messages only: its own launcher and window stay hidden.
+  window.$crisp = window.$crisp || [];
+  window.CRISP_WEBSITE_ID = 'b908d234-adf2-422d-9f02-f7f52081ff14';
+  window.$crisp.push(['safe', true], ['do', 'chat:hide'], ['on', 'chat:closed', () => window.$crisp.push(['do', 'chat:hide'])]);
+  const loader = document.createElement('script');
+  loader.src = 'https://client.crisp.chat/l.js'; loader.async = true;
+  document.head.appendChild(loader);
+
   const WAIT_MS = 3 * 60 * 1000;
   const BUBBLE_MS = 9000;
   const copy = {
@@ -22,6 +32,12 @@
       cancelled: '↩️ Pengunjung membatalkan sebelum kamu membalas.',
       timedOut: '⏱️ Tidak ada balasan dalam 3 menit. Pengunjung diarahkan untuk mengirim email.',
       you: 'Kamu', file: '📎 Lampiran',
+      role: 'Software Quality Assurance', waiting: 'Menunggu Affan membalas…', online: 'Online',
+      unavailable: 'Tidak tersedia', offline: 'Chat sedang tidak bisa tersambung.',
+      hideLog: 'Sembunyikan chat', showLog: 'Tampilkan chat',
+      emoji: 'Emoji', gif: 'GIF', more: 'Emoji & GIF', gifSearch: 'Cari GIF…', gifNone: 'GIF tidak ditemukan.', gifError: 'GIF tidak bisa dimuat sekarang.',
+      greeting: 'Hai! 👋 Aku Affan. Makasih sudah mampir ke resume-ku. Tulis pesanmu di sini, aku balas secepatnya. Kalau lebih nyaman lewat email, kirim ke {email}.',
+      away2: 'Akan membalas secepatnya',
     },
     en: {
       connecting: 'Connecting to Affan…',
@@ -36,12 +52,29 @@
       cancelled: '↩️ The visitor cancelled before you replied.',
       timedOut: '⏱️ No reply within 3 minutes. The visitor was pointed to email instead.',
       you: 'You', file: '📎 Attachment',
+      role: 'Software Quality Assurance', waiting: 'Waiting for Affan to reply…', online: 'Online',
+      unavailable: 'Unavailable', offline: 'The chat can’t connect right now.',
+      hideLog: 'Hide chat', showLog: 'Show chat',
+      emoji: 'Emoji', gif: 'GIF', more: 'Emoji & GIFs', gifSearch: 'Search GIFs…', gifNone: 'No GIFs found.', gifError: 'GIFs can’t load right now.',
+      greeting: 'Hi! 👋 I’m Affan. Thanks for stopping by my resume. Leave me a message here and I’ll reply as soon as I can. If email suits you better, write to {email}.',
+      away2: 'Replies as soon as possible',
     },
   };
-  const t = () => copy[window.QuestI18n?.current] || copy.en;
+  const lang = () => window.QuestI18n?.current || (document.documentElement.lang || 'en').slice(0, 2);
+  const t = () => copy[lang()] || copy.en;
   const crisp = (...args) => { try { window.$crisp.push(args); } catch (e) { /* Crisp unavailable */ } };
+  const available = () => { try { return window.$crisp.is('website:available') !== false; } catch (e) { return true; } };
   const crispReady = () => !!(window.$crisp && typeof window.$crisp.is === 'function');
-  const email = () => document.querySelector('#contact-email-value a')?.textContent || '';
+  const email = () => document.querySelector('#contact-email-value a')?.textContent
+    || (document.getElementById('email-btn')?.getAttribute('href') || '').replace(/^mailto:/, '');
+
+  // Emoji go into the message as text. GIFs come from GIPHY and reach Crisp as its own
+  // "animation" message, so Affan sees them as GIFs in his inbox.
+  const EMOJI = '😀 😁 😂 🤣 😊 😍 🥰 😎 🤔 😅 😭 😴 🙏 👍 👏 🙌 👋 🤝 💪 ✌️ 👀 🔥 ✨ 🎉 🚀 ✅ ❌ 🐞 💡 ☕ 💼 📄 📧 💻 📱 🤖 ❤️ 💚 💯 ⭐'.split(' ');
+  // GIPHY API key (a public, client-side key from developers.giphy.com). Empty hides the GIF tab.
+  const GIPHY_KEY = '0JwejK9WkLfvNzmUYiP3GPwIVFrd1yfJ';
+  const giphyKey = () => window.QUEST_GIPHY_KEY || GIPHY_KEY;
+  const gifsOn = () => !!giphyKey();
 
   let session = null, hooked = false;
 
@@ -55,26 +88,141 @@
     });
   }
 
-  function start() {
+  // `instant`: the chat room opens ready to type, with Affan's greeting first, instead
+  // of waiting for his reply (the resume page).
+  function start(options = {}) {
     if (session) return true;
-    if (!crispReady() || !window.QuestGame?.enterChat()) return false;
-    hook();
     window.QuestExperience?.close(false);
-    session = { phase: 'connecting', start: performance.now(), typing: false, last: { me: null, affan: null }, el: build(), raf: 0 };
-    crisp('do', 'chat:hide');
-    crisp('do', 'message:send', ['text', t().notify]);
-    session.timer = setTimeout(() => setPhase('away'), WAIT_MS);
+    const mode = window.QuestGame?.enterChat?.() ? 'stroll' : 'room';
+    session = { gifAsk: 0, mode, instant: !!options.instant && mode === 'room', phase: 'connecting', start: performance.now(), typing: false, last: { me: null, affan: null }, raf: 0 };
+    session.el = build();
+    // Folded by default; a visitor who opens the history keeps it open next time.
+    if (mode === 'stroll') { let folded = true; try { folded = localStorage.getItem(FOLD_KEY) !== '0'; } catch (e) { /* none */ } fold(folded); }
     tick();
+    const had = restore();
+    if (session.instant) {
+      setPhase('live');
+      if (!had) add('affan', t().greeting.replace('{email}', email()));
+    }
+    // Crisp's script may still be loading: give it a few seconds before giving up.
+    const begin = performance.now();
+    (function connect() {
+      if (!session) return;
+      if (crispReady()) {
+        hook();
+        crisp('do', 'chat:hide');
+        // The resume chat stays silent until the visitor writes something.
+        if (!session.instant) crisp('do', 'message:send', ['text', t().notify]);
+        if (session.instant) session.status = available() ? null : t().away2;
+        else session.timer = setTimeout(() => setPhase('away'), WAIT_MS - (performance.now() - begin));
+      } else if (performance.now() - begin > 6000) setPhase('away', true);
+      else setTimeout(connect, 300);
+    })();
     return true;
+  }
+
+  function tray(c) {
+    return `<div class="talk-tray" hidden>
+        <div class="talk-tabs" role="tablist"${gifsOn() ? '' : ' hidden'}><button type="button" class="talk-tab on" data-tab="emoji" role="tab">${c.emoji}</button><button type="button" class="talk-tab" data-tab="gif" role="tab">${c.gif}</button></div>
+        <div class="talk-grid emoji" data-panel="emoji">${EMOJI.map(e => `<button type="button" data-emoji="${e}" aria-label="${e}">${e}</button>`).join('')}</div>
+        <div class="talk-gifs" data-panel="gif" hidden>
+          <input type="search" class="talk-gif-q" placeholder="${c.gifSearch}" aria-label="${c.gifSearch}" autocomplete="off">
+          <div class="talk-gif-grid" aria-live="polite"></div>
+          <small class="talk-giphy">Powered by GIPHY</small>
+        </div>
+      </div>`;
+  }
+  // In the district the history can fold away, leaving only the message box: the
+  // conversation still shows in the bubbles over both heads. The choice is remembered.
+  const FOLD_KEY = 'affan-chat-folded';
+  function fold(folded) {
+    if (!session || session.mode !== 'stroll') return;
+    session.folded = folded;
+    try { localStorage.setItem(FOLD_KEY, folded ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+    session.el.classList.toggle('folded', folded);
+    const btn = session.el.querySelector('.talk-fold'), c = t();
+    btn.textContent = folded ? '▴ ' + c.showLog : '▾ ' + c.hideLog;
+    btn.setAttribute('aria-expanded', String(!folded));
+    if (!folded) { const log = part('.talk-log'); log.scrollTop = log.scrollHeight; }
+  }
+  function toggleTray(open) {
+    if (!session) return;
+    const trayEl = part('.talk-tray'), plus = part('.talk-plus');
+    if (!trayEl) return;
+    session.tray = open ?? !session.tray;
+    if (session.tray && session.phase !== 'live') session.tray = false;
+    trayEl.hidden = !session.tray;
+    plus.setAttribute('aria-expanded', String(session.tray));
+    plus.classList.toggle('on', session.tray);
+  }
+  function showTab(name) {
+    part('.talk-tray').querySelectorAll('.talk-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+    part('.talk-tray').querySelectorAll('[data-panel]').forEach(g => { g.hidden = g.dataset.panel !== name; });
+    if (name === 'gif') { const q = part('.talk-gif-q'); if (!part('.talk-gif-grid').children.length) loadGifs(''); q.focus(); }
+  }
+  // An emoji goes into the message box at the cursor, like any chat app.
+  function insertEmoji(e) {
+    const input = part('.talk-form input[type=text]');
+    const at = input.selectionStart ?? input.value.length, to = input.selectionEnd ?? at;
+    input.value = input.value.slice(0, at) + e + input.value.slice(to);
+    input.focus();
+    input.setSelectionRange(at + e.length, at + e.length);
+  }
+  // Trending GIFs first, search results as the visitor types.
+  let gifTimer = 0;
+  async function loadGifs(query) {
+    if (!session || !gifsOn()) return;
+    const grid = part('.talk-gif-grid'), ask = ++session.gifAsk;
+    const params = new URLSearchParams({ api_key: giphyKey(), limit: '24', rating: 'g', bundle: 'messaging_non_clips' });
+    if (query) params.set('q', query);
+    try {
+      const res = await fetch(`https://api.giphy.com/v1/gifs/${query ? 'search' : 'trending'}?${params}`);
+      const { data = [] } = await res.json();
+      if (!session || ask !== session.gifAsk) return;
+      grid.innerHTML = '';
+      if (!data.length) { grid.textContent = t().gifNone; return; }
+      for (const gif of data) {
+        const preview = gif.images?.fixed_width_small?.url || gif.images?.fixed_width?.url;
+        const full = gif.images?.downsized?.url || gif.images?.original?.url;
+        if (!preview || !full) continue;
+        const b = document.createElement('button');
+        b.type = 'button'; b.dataset.gif = full; b.title = gif.title || 'GIF';
+        const img = document.createElement('img');
+        img.src = preview; img.alt = gif.title || 'GIF'; img.loading = 'lazy';
+        b.appendChild(img);
+        grid.appendChild(b);
+      }
+    } catch (e) { if (session && ask === session.gifAsk) grid.textContent = t().gifError; }
+  }
+  function sendGif(url, title) {
+    if (!session || session.phase !== 'live') return;
+    crisp('do', 'message:send', ['animation', { url, type: 'image/gif' }]);
+    session.wrote = true;
+    add('me', title || 'GIF', { img: url });
   }
 
   function build() {
     const c = t();
     const el = document.createElement('div');
-    el.className = 'talk';
+    el.className = 'talk' + (session.mode === 'room' ? ' room' : '');
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', c.live);
-    el.innerHTML = `
+    // Only the active mode's markup: the stroll overlay or the chat room.
+    el.innerHTML = session.mode === 'room' ? `
+      <div class="talk-room">
+        <header class="talk-room-head"><span class="talk-avatar" aria-hidden="true">a.</span>
+          <div><b>Affan Hasby</b><small><span class="talk-dot"></span><span class="talk-status">${c.connecting}</span></small></div>
+          <button type="button" class="talk-x talk-end" aria-label="${c.end}">×</button></header>
+        <div class="talk-room-body">
+          <div class="talk-room-wait"><div class="talk-signal" aria-hidden="true"><i></i><i></i><i></i><span>a.</span></div>
+            <p>${c.connectingBody}</p><span class="talk-clock">3:00</span></div>
+          <div class="talk-room-away"><b>${c.away}</b><p class="talk-away-text">${c.awayBody}</p><a class="talk-mail" href="mailto:${email()}">✉ ${email()}</a></div>
+          <ol class="talk-log talk-room-log" aria-live="polite"></ol>
+        </div>
+        ${tray(c)}
+        <form class="talk-form talk-room-form"><button type="button" class="talk-plus" aria-label="${c.more}" aria-expanded="false" disabled><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="15" cy="16.5" r="2.2" class="eye"/><circle cx="27" cy="16.5" r="2.2" class="eye"/><path d="M12.5 24.5c2 3.4 5 5.1 8.5 5.1s6.5-1.7 8.5-5.1"/></svg></button><input type="text" maxlength="600" autocomplete="off" placeholder="${c.waiting}" aria-label="${c.placeholder}" disabled>
+          <button type="submit" disabled>${c.send}</button></form>
+      </div>` : `
       <div class="talk-card talk-connect" aria-live="polite">
         <div class="talk-signal" aria-hidden="true"><i></i><i></i><i></i><span>a.</span></div>
         <b>${c.connecting}</b><p>${c.connectingBody}</p>
@@ -87,38 +235,65 @@
         <button type="button" class="talk-ghost talk-cancel">${c.close}</button>
       </div>
       <div class="talk-live">
-        <div class="talk-head"><span class="talk-dot"></span>${c.live}<button type="button" class="talk-ghost talk-end">${c.end}</button></div>
+        <div class="talk-head"><span class="talk-dot"></span>${c.live}<button type="button" class="talk-ghost talk-fold" aria-expanded="true"></button><button type="button" class="talk-ghost talk-end">${c.end}</button></div>
         <ol class="talk-log" aria-live="polite"></ol>
-        <form class="talk-form"><input type="text" maxlength="600" autocomplete="off" placeholder="${c.placeholder}" aria-label="${c.placeholder}">
+        ${tray(c)}
+        <form class="talk-form"><button type="button" class="talk-plus" aria-label="${c.more}" aria-expanded="false"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="15" cy="16.5" r="2.2" class="eye"/><circle cx="27" cy="16.5" r="2.2" class="eye"/><path d="M12.5 24.5c2 3.4 5 5.1 8.5 5.1s6.5-1.7 8.5-5.1"/></svg></button><input type="text" maxlength="600" autocomplete="off" placeholder="${c.placeholder}" aria-label="${c.placeholder}">
           <button type="submit">${c.send}</button></form>
       </div>
       <div class="talk-bubble me" aria-hidden="true"></div>
       <div class="talk-bubble affan" aria-hidden="true"></div>`;
     el.dataset.phase = 'connecting';
     el.querySelectorAll('.talk-cancel, .talk-end').forEach(b => b.addEventListener('click', end));
-    const log = el.querySelector('.talk-log');
-    log.addEventListener('scroll', () => fade(log), { passive: true });
-    el.querySelector('.talk-form').addEventListener('submit', e => { e.preventDefault(); send(); });
-    el.addEventListener('keydown', e => { if (e.key === 'Escape') end(); });
+    el.querySelectorAll('.talk-log').forEach(log => log.addEventListener('scroll', () => fade(log), { passive: true }));
+    el.querySelectorAll('.talk-form').forEach(f => f.addEventListener('submit', e => { e.preventDefault(); send(); }));
+    el.addEventListener('click', e => {
+      if (e.target.closest('.talk-fold')) { fold(!session.folded); return; }
+      const plus = e.target.closest('.talk-plus'), tab = e.target.closest('.talk-tab');
+      const emoji = e.target.closest('[data-emoji]'), gif = e.target.closest('[data-gif]');
+      if (plus) toggleTray();
+      else if (tab) showTab(tab.dataset.tab);
+      else if (emoji) insertEmoji(emoji.dataset.emoji);
+      else if (gif) { sendGif(gif.dataset.gif, gif.title); toggleTray(false); }
+    });
+    el.addEventListener('input', e => {
+      if (!e.target.classList.contains('talk-gif-q')) return;
+      clearTimeout(gifTimer);
+      gifTimer = setTimeout(() => loadGifs(e.target.value.trim()), 350);
+    });
+    el.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (session?.tray) toggleTray(false); else end();
+    });
+    // The room closes when the dimmed backdrop around it is clicked.
+    if (session.mode === 'room') el.addEventListener('click', e => { if (e.target === el) end(); });
     document.body.appendChild(el);
-    el.querySelector('.talk-cancel').focus();
+    (session.mode === 'room' ? el.querySelector('.talk-x') : el.querySelector('.talk-cancel')).focus();
     return el;
   }
 
-  function setPhase(phase) {
+  const part = sel => session.el.querySelector((session.mode === 'room' ? '.talk-room ' : '.talk-live ') + sel);
+  function setPhase(phase, offline = false) {
     if (!session) return;
     session.phase = phase;
     session.el.dataset.phase = phase;
+    const c = t(), status = session.el.querySelector('.talk-status') || {};
     if (phase === 'away') {
       clearTimeout(session.timer);
-      crisp('do', 'message:send', ['text', t().timedOut]);
-      session.el.querySelector('.talk-away .talk-cancel').focus();
+      if (offline) session.el.querySelectorAll('.talk-away p, .talk-away-text').forEach(p => { p.textContent = c.offline + ' ' + c.awayBody; });
+      else crisp('do', 'message:send', ['text', c.timedOut]);
+      status.textContent = c.unavailable;
+      if (session.mode === 'stroll') session.el.querySelector('.talk-away .talk-cancel').focus();
     }
     if (phase === 'live') {
       clearTimeout(session.timer);
-      window.QuestGame?.startStroll();
+      status.textContent = c.online;
+      if (session.mode === 'stroll') window.QuestGame?.startStroll();
       window.GameAudio?.dialogOpen?.();
-      session.el.querySelector('.talk-form input').focus();
+      const input = part('.talk-form input');
+      input.disabled = false; part('.talk-form button[type=submit]').disabled = false; part('.talk-plus').disabled = false;
+      input.placeholder = c.placeholder;
+      input.focus();
     }
   }
 
@@ -130,35 +305,63 @@
     crisp('do', 'chat:hide');
     const c = message.content;
     const text = typeof c === 'string' ? c : (c && (c.text || c.name || c.url)) || t().file;
+    // Pictures and GIFs Affan sends from Crisp show as pictures.
+    const image = c && typeof c === 'object' && /^https:\/\//.test(c.url || '') && (/^image\//.test(c.type || '') || message.type === 'animation') ? c.url : null;
     if (session.phase !== 'live') setPhase('live');
     session.typing = false;
-    add('affan', text);
+    add('affan', text, image ? { img: image } : {});
   }
 
   function send() {
-    const input = session?.el.querySelector('.talk-form input');
+    if (!session || session.phase !== 'live') return;
+    const input = part('.talk-form input');
     const text = input?.value.trim();
     if (!text) return;
     input.value = '';
     crisp('do', 'message:send', ['text', text]);
+    session.wrote = true;
     add('me', text);
   }
 
-  function add(who, text) {
-    session.last[who] = { text, at: performance.now() };
+  // The conversation is kept on this device, so reopening the chat shows it again.
+  const HISTORY_KEY = 'affan-chat-history';
+  let history = null;
+  const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch (e) { return []; } };
+  function saveHistory(entry) {
+    history = [...(history || loadHistory()), entry].slice(-80);
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch (e) { /* storage unavailable */ }
+  }
+  function restore() {
+    history = loadHistory();
+    history.forEach(m => add(m.who, m.text, m.img ? { img: m.img, restored: true } : { restored: true }));
+    return history.length;
+  }
+
+  function add(who, text, extra = {}) {
+    if (!extra.restored) {
+      session.last[who] = { text, img: extra.img, at: performance.now() };
+      saveHistory(extra.img ? { who, text, img: extra.img } : { who, text });
+    }
     const item = document.createElement('li');
-    item.className = who;
+    item.className = who + (extra.img ? ' pic' : '');
     const name = document.createElement('b');
     name.textContent = who === 'me' ? t().you : 'Affan';
     const body = document.createElement('span');
-    body.textContent = text;
+    if (extra.img) {
+      const img = document.createElement('img');
+      img.src = extra.img; img.alt = text;
+      // A picture that fails to load falls back to its name.
+      img.addEventListener('error', () => { item.classList.remove('pic'); body.textContent = text; }, { once: true });
+      img.addEventListener('load', () => { const log = part('.talk-log'); if (log) log.scrollTop = log.scrollHeight; }, { once: true });
+      body.appendChild(img);
+    } else body.textContent = text;
     item.append(name, body);
-    const log = session.el.querySelector('.talk-log');
+    const log = part('.talk-log');
     log.appendChild(item);
     while (log.children.length > 80) log.firstChild.remove();
     log.scrollTop = log.scrollHeight;
     fade(log);
-    if (who === 'affan') window.GameAudio?.dialogTick?.();
+    if (who === 'affan' && !extra.restored) window.GameAudio?.dialogTick?.();
   }
 
   function fade(log) { log.classList.toggle('more', log.scrollTop > 4); }
@@ -171,8 +374,13 @@
     if (session.phase === 'connecting') {
       const left = Math.max(0, WAIT_MS - (performance.now() - session.start)) / 1000;
       const clock = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
-      const clockEl = el.querySelector('.talk-clock');
-      if (clockEl.textContent !== clock) clockEl.textContent = clock;
+      el.querySelectorAll('.talk-clock').forEach(clockEl => { if (clockEl.textContent !== clock) clockEl.textContent = clock; });
+    }
+    if (session.mode === 'room') {
+      // Affan's typing shows as a line in the room.
+      const status = el.querySelector('.talk-status'), want = session.phase === 'live' ? (session.typing ? '•••' : session.status || t().online) : null;
+      if (want && status.textContent !== want) status.textContent = want;
+      return;
     }
     const pos = window.QuestGame?.chatPositions?.();
     const world = window.QuestWorld3D;
@@ -186,8 +394,15 @@
       const show = session.phase === 'live' && (fresh || typing) && head;
       bubble.classList.toggle('show', !!show);
       if (!show) continue;
-      const content = typing && !fresh ? '•••' : last.text;
-      if (bubble.dataset.text !== content) { bubble.dataset.text = content; bubble.textContent = content; bubble.classList.toggle('dots', content === '•••'); }
+      const content = typing && !fresh ? '•••' : (last.img || last.text);
+      if (bubble.dataset.text !== content) {
+        bubble.dataset.text = content;
+        const pic = content === last?.img && !(typing && !fresh);
+        if (pic) { bubble.textContent = ''; const img = document.createElement('img'); img.src = content; img.alt = last.text; bubble.appendChild(img); }
+        else bubble.textContent = content;
+        bubble.classList.toggle('pic', pic);
+        bubble.classList.toggle('dots', content === '•••');
+      }
       const w = bubble.offsetWidth, h = bubble.offsetHeight;
       const x = Math.max(8, Math.min(innerWidth - w - 8, head.x - w / 2));
       boxes.push({ bubble, head, w, h, x, y: head.y - h - 12, at: typing && !fresh ? Infinity : last.at });
@@ -211,15 +426,23 @@
   function end() {
     if (!session) return;
     // Tell Affan how the chat ended (after a timeout he already got a note).
-    if (session.phase === 'live') crisp('do', 'message:send', ['text', t().ended]);
+    if (session.phase === 'live' && (!session.instant || session.wrote)) crisp('do', 'message:send', ['text', t().ended]);
     else if (session.phase === 'connecting') crisp('do', 'message:send', ['text', t().cancelled]);
     clearTimeout(session.timer);
     cancelAnimationFrame(session.raf);
     session.el.remove();
+    const mode = session.mode;
     session = null;
     crisp('do', 'chat:hide');
-    window.QuestGame?.exitChat();
+    if (mode === 'stroll') window.QuestGame?.exitChat();
   }
+
+  // Every "talk to Affan" button lands here. The resume page (body[data-chat=instant])
+  // opens the room ready to type; the game first closes the About modal.
+  window.openCrispChat = function () {
+    window.QuestGame?.closeInfoModal?.();
+    start({ instant: document.body.dataset.chat === 'instant' });
+  };
 
   window.QuestChat = { start, end, receive, get phase() { return session?.phase || null; } };
 })();
