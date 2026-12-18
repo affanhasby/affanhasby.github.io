@@ -18,7 +18,7 @@ function createWorld(data) {
   // Resolution: always the screen's own pixel ratio (up to 2x), so buildings and
   // labels stay crisp; a scaled-down canvas is what makes edges look soft. Only
   // a device that stays clearly too slow steps down, and Retina never below 1.5x.
-  const quality={max:1,min:1,ratio:1,frames:0,sum:0,good:0,slow:0};
+  const quality={max:1,min:1,ratio:1,frames:0,sum:0,good:0,slow:0,upAt:0,locked:false};
   function pickMaxRatio(){
     const dpr=window.devicePixelRatio||1;
     quality.max=Math.min(dpr,2);
@@ -450,10 +450,9 @@ function createWorld(data) {
     sysViews.push({id:sys.id,x,z,off,on,lamp,ring,beam});
   }
   // Floating runtime errors over the district; the AI agents catch them.
-  const errorTexts=['404','NaN','500','undefined','null','TIMEOUT','ERR_CONN','0 rows','[object Object]','503'];
   const errorPopups=[];
-  for(let i=0;i<16;i++) {
-    const text=errorTexts[i%errorTexts.length];
+  for(let i=0;i<7;i++) {
+    const text=['500','undefined','NaN','TIMEOUT','null','503','404'][i];
     const tex=canvasTexture(320,110,(cx,w,h)=>{
       cx.fillStyle='#d23b3b';cx.beginPath();cx.roundRect(4,4,w-8,h-8,20);cx.fill();
       cx.strokeStyle='#ffd0c8';cx.lineWidth=4;cx.stroke();
@@ -462,7 +461,7 @@ function createWorld(data) {
     });
     const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,toneMapped:false}));
     sprite.renderOrder=4;scene.add(sprite);
-    errorPopups.push({sprite,x:6+((i*7.3)%44),z:5+((i*5.9)%27),y:3+(i%4)*1.1,seed:i*1.7});
+    errorPopups.push({sprite,x:[9,24,40,15,33,47,27][i],z:[7,12,9,21,19,22,29][i],y:3.4+(i%3)*.9,seed:i*1.7});
   }
   // The bank sprays banknotes into the street until its bug is fixed.
   const bank=BUILDINGS.find(b=>b.id==='kb-bank');
@@ -837,8 +836,224 @@ function createWorld(data) {
     }
   }
 
+
+  // ===== Weather: the city's mood follows the build. A storm while it is broken
+  // (rain, low light, lightning), sun breaking through over each fixed building,
+  // and a rainbow once the regression is green.
+  const weather={storm:0,flash:0,flashAt:0,nextFlash:0,rainbow:0,baseAmbient:ambient.intensity,baseSun:sun.intensity,windowBase:0};
+  const stormSky=new THREE.Color('#2a3140'), flashSky=new THREE.Color('#dfe8ff');
+  const RAIN=innerWidth<700?450:900;
+  const rain=(()=>{
+    const pos=new Float32Array(RAIN*6), seed=new Float32Array(RAIN*6);
+    for(let i=0;i<RAIN;i++){
+      const x=Math.random()*64-32, z=Math.random()*52-30, y=Math.random(), v=.8+Math.random()*.5;
+      for(let e=0;e<2;e++){const k=(i*2+e)*3;pos[k]=x;pos[k+1]=e;pos[k+2]=z;seed[k]=y;seed[k+1]=v;}
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('seed',new THREE.BufferAttribute(seed,3));
+    const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+      uniforms:{uTime:{value:0},uCenter:{value:new THREE.Vector3()},uOpacity:{value:0}},
+      vertexShader:'attribute vec3 seed;uniform float uTime;uniform vec3 uCenter;varying float vEnd;'+
+        'void main(){float H=20.;float y=mod(seed.x*H-uTime*19.*seed.y,H);'+
+        'vec3 p=vec3(uCenter.x+position.x+y*.1,y+position.y*1.25,uCenter.z+position.z);vEnd=position.y;'+
+        'gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+      fragmentShader:'uniform float uOpacity;varying float vEnd;void main(){gl_FragColor=vec4(.86,.92,1.,uOpacity*(.2+.8*vEnd));}'});
+    const l=new THREE.LineSegments(g,m);l.frustumCulled=false;l.renderOrder=4;l.visible=false;scene.add(l);return l;
+  })();
+  // Soft light shafts, angled along the sun, that land on a building when its bug is fixed.
+  const sunDir=sun.position.clone().sub(sun.target.position).normalize();
+  const shaftGeometry=new THREE.CylinderGeometry(1.25,3.3,22,24,1,true);shaftGeometry.translate(0,11,0);
+  const shaftShader={vertexShader:'varying vec2 vUv;varying float vEdge;void main(){vUv=uv;vec3 n=normalize(normalMatrix*normal);vEdge=abs(n.z);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform float uOpacity;varying vec2 vUv;varying float vEdge;void main(){float a=uOpacity*smoothstep(0.,.12,vUv.y)*pow(1.-vUv.y,1.4)*pow(vEdge,1.6);gl_FragColor=vec4(1.,.9,.62,a);}'};
+  const shafts=SITES.map(site=>{
+    const b=BUILDINGS.find(x=>x.id===site.building);if(!b)return null;
+    const m=new THREE.Mesh(shaftGeometry,new THREE.ShaderMaterial({...shaftShader,uniforms:{uOpacity:{value:0}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+    m.position.set(b.x+b.w/2,0,b.y+b.h/2);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),sunDir);
+    m.visible=false;m.renderOrder=3;scene.add(m);return {m,key:'site:'+site.id};
+  }).filter(Boolean);
+  // A rainbow standing over the district, fixed in the world: legs at the west and
+  // east ends, the arc over the middle. It does not follow the player.
+  const rainbowGeometry=new THREE.PlaneGeometry(2,1);rainbowGeometry.translate(0,.5,0);
+  const rainbow=new THREE.Mesh(rainbowGeometry,new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
+    uniforms:{uOpacity:{value:0}},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform float uOpacity;varying vec2 vUv;vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}'+
+      'void main(){float r=length(vec2((vUv.x-.5)*2.,vUv.y));float b=(r-.85)/.11;if(b<0.||b>1.)discard;'+
+      'float edge=smoothstep(0.,.2,b)*smoothstep(1.,.8,b);float fade=smoothstep(.05,.45,vUv.y);'+
+      'gl_FragColor=vec4(hue((1.-b)*.76)*edge*fade*uOpacity,1.);}'}));
+  // Drawn on its own after post effects, so bloom and tilt blur never smear it.
+  const overlayScene=new THREE.Scene();
+  rainbow.renderOrder=6;rainbow.frustumCulled=false;rainbow.visible=false;overlayScene.add(rainbow);
+  // The storm vignette, drawn here rather than as a full-screen HTML layer: a DOM layer
+  // over the canvas made the browser re-composite the whole Retina screen every frame.
+  const vignette=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
+    uniforms:{uStrength:{value:0}},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:'uniform float uStrength;varying vec2 vUv;void main(){float r=length((vUv-.5)*2.)*.7071;'+
+      'vec4 c=mix(vec4(.07,.086,.157,.12),vec4(.275,.055,.118,.55),smoothstep(.3,1.,r));gl_FragColor=vec4(c.rgb,c.a*uStrength);}'}));
+  vignette.frustumCulled=false;vignette.renderOrder=9;vignette.visible=false;overlayScene.add(vignette);
+  {const view=new THREE.OrthographicCamera();view.position.copy(offset);view.lookAt(0,0,0);rainbow.quaternion.copy(view.quaternion);}
+  rainbow.position.set(28,0,34);rainbow.scale.setScalar(27);
+  // The production deploy's green wave across the ground.
+  const deployRing=new THREE.Mesh(new THREE.RingGeometry(.93,1,128),glowMaterial('#7ff0a6'));
+  deployRing.rotation.x=-Math.PI/2;deployRing.position.y=.12;deployRing.visible=false;scene.add(deployRing);
+  function updateWeather(game,now,time,dt,zoom){
+    const startedAt=game.chaosStart||0, intro=startedAt?Math.min(1,(now-startedAt)/900):0;
+    const autoAt=healTime?healTime('auto'):null, calm=autoAt==null?0:Math.min(1,(now-autoAt)/2500);
+    const fixed=SITES.filter(x=>healTime&&healTime('site:'+x.id)!=null).length;
+    const alarm=game.state==='title'?0:intro*(1-calm)*(.35+.55*(1-fixed/Math.max(1,SITES.length)));
+    vignette.visible=alarm>.01;
+    if(vignette.visible)vignette.material.uniforms.uStrength.value=alarm*(reducedMotion?1:1+.12*Math.sin(time*3.93));
+    const target=intro*(1-calm)*(1-.45*fixed/Math.max(1,SITES.length));
+    weather.storm+=(target-weather.storm)*(reducedMotion?1:1-Math.exp(-dt*1.6));
+    const storm=weather.storm;
+    // Lightning, now and then, while the storm is heavy.
+    if(!reducedMotion&&storm>.45&&now>weather.nextFlash){
+      if(weather.nextFlash)weather.flashAt=now;
+      weather.nextFlash=now+3800+Math.random()*5200;
+      if(weather.flashAt===now)window.GameAudio?.thunder?.();
+    }
+    const ft=(now-weather.flashAt)/1000;
+    weather.flash=storm<.2||ft>.7?0:ft<.06?1:ft<.13?.15:ft<.22?.75:Math.max(0,.75-(ft-.22)*1.6);
+    ambient.intensity=weather.baseAmbient*(1-.5*storm)+weather.flash*2.4;
+    sun.intensity=weather.baseSun*(1-.78*storm)+weather.flash*1.6;
+    scene.background.lerp(stormSky,storm*.55).lerp(flashSky,weather.flash*.5);scene.fog.color.copy(scene.background);
+    rain.visible=storm>.03&&!reducedMotion;
+    if(rain.visible){const u=rain.material.uniforms;u.uTime.value=time;u.uOpacity.value=Math.min(1,storm*1.25);u.uCenter.value.set(focus.x,0,focus.z);}
+    for(const sh of shafts){
+      const at=healTime?healTime(sh.key):null, t=at==null?-1:(now-at)/1000;
+      const o=t<0||t>4.5?0:t<.6?t/.6:t<2.2?1:1-(t-2.2)/2.3;
+      sh.m.visible=o>0&&!reducedMotion;sh.m.material.uniforms.uOpacity.value=o*.38;
+    }
+    // Rainbow: fades in after the regression, steps aside for the deploy cinematic.
+    // A brief moment after the regression, then again for the finale only.
+    const want=autoAt==null||game.state==='deploying'?0:game.state==='celebration'?.2:now-autoAt<7000?.26:0;
+    weather.rainbow+=(want*calm-weather.rainbow)*(1-Math.exp(-dt*(want?.8:3)));
+    rainbow.visible=weather.rainbow>.01;
+    if(rainbow.visible)rainbow.material.uniforms.uOpacity.value=weather.rainbow;
+    // Deploy: a green wave rolls out from production and lights every window on its way.
+    const deployAt=healTime?healTime('deploy'):null, dAge=deployAt==null?-1:(now-deployAt)/1000;
+    deployRing.visible=dAge>=0&&dAge<4.5&&!reducedMotion;
+    if(deployRing.visible){const o=HEAL.deploy||DEPLOY;deployRing.position.x=o.x;deployRing.position.z=o.y;deployRing.scale.setScalar(Math.max(.01,dAge*WAVE_SPEED));deployRing.material.opacity=Math.max(0,1-dAge/4.5)*.9;}
+    buildings.forEach(b=>{
+      const k=deployAt==null?0:healed('deploy',b.bounds.x+b.bounds.w/2,b.bounds.y+b.bounds.h/2,now);
+      const glow=weather.windowBase+Math.sin(k*Math.PI)*1.5+k*.22;
+      b.materials.forEach(mat=>{if(mat.userData.window){if(mat.emissiveIntensity!==glow)mat.emissiveIntensity=glow;}});
+    });
+  }
+  // ===== Production deploy cinematic: the camera flies in and circles the tower
+  // while a CI/CD pipeline ticks through its stages in the air.
+  const cine={start:0,angle:0,stage:-1};
+  const PIPE=[['BUILD',.35],['TEST',1.05],['SECURITY',1.75],['DEPLOY',2.6]];
+  const pipeCanvas=document.createElement('canvas');pipeCanvas.width=1280;pipeCanvas.height=300;
+  const pipeTexture=new THREE.CanvasTexture(pipeCanvas);pipeTexture.colorSpace=THREE.SRGBColorSpace;pipeTexture.anisotropy=maxAnisotropy;
+  const pipe=new THREE.Sprite(new THREE.SpriteMaterial({map:pipeTexture,transparent:true,depthTest:false,toneMapped:false,opacity:0}));
+  pipe.renderOrder=7;pipe.scale.set(8.4,8.4*300/1280,1);pipe.visible=false;scene.add(pipe);
+  function drawPipeline(done){
+    const cx=pipeCanvas.getContext('2d');if(!cx)return;
+    cx.setTransform(2,0,0,2,0,0);cx.clearRect(0,0,640,150);
+    cx.fillStyle='#0d2a2ef2';cx.strokeStyle=done>=PIPE.length?'#9ff0b8':'#9ff0b866';cx.lineWidth=2.5;
+    cx.beginPath();cx.roundRect(4,4,632,142,22);cx.fill();cx.stroke();
+    cx.textAlign='left';cx.fillStyle='#9ff0b8';cx.font='700 17px "JetBrains Mono", monospace';
+    cx.fillText(done>=PIPE.length?'PIPELINE ✓ v5.0.0 → PRODUCTION':'PIPELINE · v5.0.0 → PRODUCTION',26,38);
+    PIPE.forEach(([name],i)=>{
+      const x=26+i*152, y=60, ok=i<done, run=i===done;
+      cx.fillStyle=ok?'#1f7a55':run?'#6b5417':'#ffffff14';cx.beginPath();cx.roundRect(x,y,136,62,14);cx.fill();
+      cx.fillStyle=ok?'#c9ffd9':run?'#ffe08a':'#ffffff66';cx.font='800 26px Inter, sans-serif';cx.textAlign='center';
+      cx.fillText(ok?'✓':run?'●':'○',x+30,y+41);
+      cx.font='700 15px "JetBrains Mono", monospace';cx.textAlign='left';cx.fillText(name,x+50,y+38);
+      if(i<PIPE.length-1){cx.fillStyle='#ffffff40';cx.fillRect(x+136,y+30,16,3);}
+    });
+    pipeTexture.needsUpdate=true;
+  }
+  function updateCinematic(game,now,dt){
+    const active=(game.state==='deploying'||game.state==='celebration')&&!!DEPLOY;
+    if(game.state==='deploying'&&!cine.start){cine.start=now;cine.stage=-1;}
+    if(!active)cine.start=0;
+    const t=cine.start?(now-cine.start)/1000:-1;
+    const flying=game.state==='deploying'&&!reducedMotion;
+    const wantAngle=flying?-.55+t*.38:0;
+    cine.angle+=(wantAngle-cine.angle)*(reducedMotion?1:1-Math.exp(-dt*(flying?2.6:1.4)));
+    // Pipeline panel above the tower.
+    const show=!!cine.start&&(game.state==='deploying'||now-(game.celebrationTime||0)<2500);
+    const done=t<0?0:PIPE.filter(([,at])=>t>=at).length;
+    if(show&&done!==cine.stage){cine.stage=done;drawPipeline(done);}
+    const target=show&&t>.15?1:0;
+    pipe.material.opacity+=(target-pipe.material.opacity)*(1-Math.exp(-dt*6));
+    pipe.visible=pipe.material.opacity>.02;
+    if(pipe.visible)pipe.position.set(DEPLOY.x,9.4,DEPLOY.y);
+    return flying;
+  }
+  // ===== Post: tilt-shift (a miniature look) and a soft bloom, only where there is
+  // headroom: WebGL2, a big screen with a mouse, and the device keeping up.
+  const post=(()=>{
+    if(!renderer.capabilities?.isWebGL2||typeof renderer.setRenderTarget!=='function')return null;
+    // Flagged like an XR target so materials tone-map exactly as they do on screen
+    // (labels that opt out stay exact); the final pass converts to sRGB.
+    // Retina: an 8-bit target holding the final sRGB picture (half the bandwidth, and
+    // 2x pixels need no MSAA). Other screens: half-float linear with MSAA, encoded last.
+    const display=(window.devicePixelRatio||1)>=2;
+    const sceneRT=display?new THREE.WebGLRenderTarget(1,1):new THREE.WebGLRenderTarget(1,1,{samples:4,type:THREE.HalfFloatType});
+    sceneRT.isXRRenderTarget=true;sceneRT.texture.colorSpace=display?THREE.SRGBColorSpace:THREE.LinearSRGBColorSpace;
+    const blurType=display?THREE.UnsignedByteType:THREE.HalfFloatType;
+    const blurA=new THREE.WebGLRenderTarget(1,1,{depthBuffer:false,type:blurType}), blurB=new THREE.WebGLRenderTarget(1,1,{depthBuffer:false,type:blurType});
+    const vs='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+    const blurMat=new THREE.ShaderMaterial({toneMapped:false,depthTest:false,depthWrite:false,
+      uniforms:{tSrc:{value:null},uDir:{value:new THREE.Vector2()}},vertexShader:vs,
+      fragmentShader:'uniform sampler2D tSrc;uniform vec2 uDir;varying vec2 vUv;void main(){'+
+        'vec4 c=texture2D(tSrc,vUv)*.2270;'+
+        'c+=(texture2D(tSrc,vUv+uDir*1.3846)+texture2D(tSrc,vUv-uDir*1.3846))*.3162;'+
+        'c+=(texture2D(tSrc,vUv+uDir*3.2308)+texture2D(tSrc,vUv-uDir*3.2308))*.0703;gl_FragColor=c;}'});
+    const compMat=new THREE.ShaderMaterial({toneMapped:false,depthTest:false,depthWrite:false,defines:display?{DISPLAY_SPACE:''}:{},
+      uniforms:{tScene:{value:sceneRT.texture},tBlur:{value:blurB.texture},uTilt:{value:1},uBloom:{value:.32},uFocus:{value:.52},uBand:{value:.2},uThreshold:{value:display?.72:.5}},vertexShader:vs,
+      fragmentShader:'uniform sampler2D tScene,tBlur;uniform float uTilt,uBloom,uFocus,uBand,uThreshold;varying vec2 vUv;void main(){'+
+        'vec3 c=texture2D(tScene,vUv).rgb;vec3 b=texture2D(tBlur,vUv).rgb;'+
+        'float t=smoothstep(uBand,uBand+.32,abs(vUv.y-uFocus))*uTilt;'+
+        'vec3 col=mix(c,b,t*.92);'+
+        'float sat=max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b));'+
+        'vec3 glow=max(b-vec3(uThreshold),0.)*smoothstep(.12,.35,sat);col+=glow*uBloom*2.4;'+
+        'col*=1.+t*.06;gl_FragColor=vec4(col,1.);\n#ifndef DISPLAY_SPACE\n#include <colorspace_fragment>\n#endif\n}'});
+    const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),compMat);quad.frustumCulled=false;
+    const quadScene=new THREE.Scene();quadScene.add(quad);
+    const quadCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+    const buffer=new THREE.Vector2();
+    let enabled=false;
+    const allowed=()=>!reducedMotion&&innerWidth>=900&&!matchMedia('(pointer: coarse)').matches;
+    function resizeTargets(){
+      renderer.getDrawingBufferSize(buffer);
+      sceneRT.setSize(buffer.x,buffer.y);
+      const w=Math.max(1,Math.round(buffer.x/5)), h=Math.max(1,Math.round(buffer.y/5));
+      blurA.setSize(w,h);blurB.setSize(w,h);
+    }
+    function pass(mat,target){quad.material=mat;renderer.setRenderTarget(target);renderer.render(quadScene,quadCam);}
+    return {
+      get enabled(){return enabled;},
+      set enabled(v){enabled=v&&allowed();if(enabled)resizeTargets();},
+      resize(){enabled=enabled&&allowed();if(enabled)resizeTargets();},
+      render(){
+        renderer.setRenderTarget(sceneRT);renderer.render(scene,camera);
+        const w=blurA.width,h=blurA.height;
+        blurMat.uniforms.tSrc.value=sceneRT.texture;blurMat.uniforms.uDir.value.set(1.6/w,0);pass(blurMat,blurA);
+        blurMat.uniforms.tSrc.value=blurA.texture;blurMat.uniforms.uDir.value.set(0,1.6/h);pass(blurMat,blurB);
+        blurMat.uniforms.tSrc.value=blurB.texture;blurMat.uniforms.uDir.value.set(2.4/w,0);pass(blurMat,blurA);
+        blurMat.uniforms.tSrc.value=blurA.texture;blurMat.uniforms.uDir.value.set(0,2.4/h);pass(blurMat,blurB);
+        pass(compMat,null);
+      },
+      setTilt(v){compMat.uniforms.uTilt.value=v;},
+      // Builds every shader the effects use (for the target each draws into) ahead of time.
+      async warm(){
+        if(!renderer.compileAsync)return;
+        if(enabled){renderer.setRenderTarget(sceneRT);await renderer.compileAsync(scene,camera);}
+        quad.material=blurMat;renderer.setRenderTarget(blurA);await renderer.compileAsync(quadScene,quadCam);
+        quad.material=compMat;renderer.setRenderTarget(null);await renderer.compileAsync(quadScene,quadCam);
+      }
+    };
+  })();
+  if(post)post.enabled=true;
+
   const projected = new THREE.Vector3();
   const desiredFocus = new THREE.Vector3();
+  const orbitOffset = new THREE.Vector3(), UP_AXIS = new THREE.Vector3(0, 1, 0);
   function project(px, py, height = 1.9) {
     projected.set(px / 32, height, py / 32).project(camera);
     return { x: (projected.x * 0.5 + 0.5) * innerWidth, y: (-projected.y * 0.5 + 0.5) * innerHeight, visible: projected.z < 1 };
@@ -850,17 +1065,22 @@ function createWorld(data) {
     aspect = innerWidth / innerHeight;
     pickMaxRatio();renderer.setPixelRatio(quality.ratio);
     renderer.setSize(innerWidth, innerHeight);
+    post?.resize();
   }
   function adaptQuality(frameMs){
     if(frameMs>100)return; // hidden tab or a one-off hitch
     quality.frames++;quality.sum+=frameMs;
-    if(quality.frames<90)return;
+    if(quality.frames<(post?.enabled?45:90))return;
     const avg=quality.sum/quality.frames;quality.frames=0;quality.sum=0;
     let next=quality.ratio;
-    // Step down only after three slow stretches in a row (about 4–5 seconds under 33 fps).
-    if(avg>30&&quality.ratio>quality.min){if(++quality.slow>=3){next=Math.max(quality.min,quality.ratio-.25);quality.slow=0;quality.good=0;}}
-    else{quality.slow=0;if(avg<18&&quality.ratio<quality.max&&++quality.good>=2){next=Math.min(quality.max,quality.ratio+.25);quality.good=0;}}
-    if(next!==quality.ratio){quality.ratio=next;renderer.setPixelRatio(next);renderer.setSize(innerWidth,innerHeight);}
+    // The post effects are the first thing to go if the device can't hold 60 fps.
+    // Then resolution steps down after two slow stretches (under ~45 fps for ~3 s). A step
+    // back up that proves too slow locks the level, so the canvas doesn't keep resizing
+    // (every resize is a visible hitch).
+    if(avg>19&&post?.enabled){post.enabled=false;quality.slow=0;quality.good=-4;}
+    else if(avg>22&&quality.ratio>quality.min){if(++quality.slow>=2){next=Math.max(quality.min,quality.ratio-.25);quality.slow=0;quality.good=0;if(performance.now()-quality.upAt<12000)quality.locked=true;}}
+    else{quality.slow=0;if(!quality.locked&&avg<17.6&&quality.ratio<quality.max&&++quality.good>=4){next=Math.min(quality.max,quality.ratio+.25);quality.good=0;quality.upAt=performance.now();}}
+    if(next!==quality.ratio){quality.ratio=next;renderer.setPixelRatio(next);renderer.setSize(innerWidth,innerHeight);post?.resize();}
   }
   window.addEventListener('resize', resize); resize();
   function render(game, target) {
@@ -874,26 +1094,30 @@ function createWorld(data) {
     const clock=new Date(), minute=clock.getHours()*60+clock.getMinutes();
     if(minute!==lastMinute){
       lastMinute=minute;const {daylight,phase}=city.getTimeOfDay(clock);currentDaylight=daylight;
-      ambient.intensity=.85+daylight*1.55;sun.intensity=.45+daylight*2.95;
+      weather.baseAmbient=.85+daylight*1.55;weather.baseSun=.45+daylight*2.95;weather.windowBase=(1-daylight)*.55;
       sun.color.set(daylight<.9?'#b8ccff':'#fff1cb');
       skyBase.set('#101e38').lerp(new THREE.Color('#638b99'),daylight);scene.background.copy(skyBase);scene.fog.color.copy(scene.background);
       nightLamps.forEach(({bulb})=>{bulb.material.emissiveIntensity=1-daylight;});poolMaterial.opacity=(1-daylight)*.55;
-      buildings.forEach(b=>b.materials.forEach(mat=>{if(mat.userData.window){mat.emissive.set('#efc986');mat.emissiveIntensity=(1-daylight)*.55;}}));
+      buildings.forEach(b=>b.materials.forEach(mat=>{if(mat.userData.window)mat.emissive.set('#efc986');}));
       const badge=document.getElementById('time-badge');if(badge)badge.textContent=({night:'☾ NIGHT',dawn:'☀ DAWN',day:'☀ DAY',dusk:'◐ DUSK'})[phase]+' · '+clock.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
     }
-    const targetHeight = title ? (aspect < 1 ? 49 : 42) : (aspect < 1 ? 24 : 21);
+    const flying = updateCinematic(game, now, dt);
+    const targetHeight = flying ? (aspect < 1 ? 20 : 15) : title ? (aspect < 1 ? 49 : 42) : (aspect < 1 ? 24 : 21);
     const blend = reducedMotion ? 1 : 1 - Math.exp(-dt * 4);
     zoomHeight += (targetHeight - zoomHeight) * blend;
-    desiredFocus.set(title ? 28 : game.player.x / 32 + 0.32, celebrating?3:0, title ? 17 : game.player.y / 32 + 0.4);
-    focus.lerp(desiredFocus, blend);
-    camera.position.copy(focus).add(offset); camera.lookAt(focus);
+    if (flying) desiredFocus.set(DEPLOY.x, 3.2, DEPLOY.y);
+    // While chatting, the chat panel fills the lower screen: frame the walkers higher up.
+    else desiredFocus.set(title ? 28 : game.player.x / 32 + 0.32, celebrating?3:0, title ? 17 : game.player.y / 32 + 0.4 + (game.state === 'chat' ? (aspect < 1 ? 6 : 4.6) : 0));
+    focus.lerp(desiredFocus, flying && !reducedMotion ? 1 - Math.exp(-dt * 2.2) : blend);
+    orbitOffset.copy(offset).applyAxisAngle(UP_AXIS, cine.angle);
+    camera.position.copy(focus).add(orbitOffset); camera.lookAt(focus);
     camera.left = -zoomHeight * aspect / 2; camera.right = zoomHeight * aspect / 2;
     camera.top = zoomHeight / 2; camera.bottom = -zoomHeight / 2;
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     player.position.set(game.player.x / 32 + 0.32, 0.03, game.player.y / 32 + 0.4);
     const body = player.userData.body;
     body.rotation.y = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 }[game.player.dir];
-    const stride = game.player.moving && game.state === 'playing' ? Math.sin(time * 14) : 0;
+    const stride = game.player.moving && (game.state === 'playing' || game.state === 'chat') ? Math.sin(time * 14) : 0;
     player.userData.leftLeg.rotation.x = stride * 0.6;
     player.userData.rightLeg.rotation.x = -stride * 0.6;
     body.position.y = Math.abs(stride) * 0.055;
@@ -927,6 +1151,7 @@ function createWorld(data) {
       if(model.userData.door)model.userData.door.rotation.y=-Math.sin(crowdMix*Math.PI)*1.35;
     }
     renderChaos(game,now,time);
+    updateWeather(game,now,time,dt,zoomHeight);
     if(portrait&&document.body.classList.contains('dialog-open'))portrait(time);
     for(const {cable,load} of craneParts) {
       const lift=Math.sin(time*0.45)*0.65;
@@ -1003,12 +1228,40 @@ function createWorld(data) {
         arrow.firstElementChild.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
       }
     }
-    renderer.render(scene, camera);
+    if (post?.enabled) post.render(); else renderer.render(scene, camera);
+    if (rainbow.visible || vignette.visible) { renderer.autoClear = false; renderer.render(overlayScene, camera); renderer.autoClear = true; }
     // The greeter appears on the first visit to the title screen only.
     if (game.state !== 'title' && greet.start) greet.done = true;
     if (game.state === 'title' && typeof renderer.clearDepth === 'function') renderGreeter(now, time);
   }
-  document.getElementById('game-root').prepend(renderer.domElement);
+  // Warm-up: compile every shader (also for objects that only appear later: rain,
+  // sun shafts, rainbow, the storm vignette, the deploy ring, the finale) in parallel
+  // and upload every texture before the first frame. Otherwise the browser does
+  // that work inside the first frames that show them, which freezes the page.
+  async function warm(){
+    if(!renderer.compileAsync)return;
+    const scenes=[scene,overlayScene,gScene], hidden=[], textures=new Set();
+    for(const s of scenes)s.traverse(o=>{
+      if(!o.visible){hidden.push(o);o.visible=true;}
+      for(const m of o.material?[].concat(o.material):[]){
+        for(const k in m)if(m[k]?.isTexture)textures.add(m[k]);
+        if(m.uniforms)for(const u of Object.values(m.uniforms))if(u?.value?.isTexture)textures.add(u.value);
+      }
+    });
+    try{
+      renderer.setRenderTarget(null);
+      await renderer.compileAsync(scene,camera);
+      await renderer.compileAsync(overlayScene,camera);
+      await renderer.compileAsync(gScene,gCamera);
+      await post?.warm();
+      renderer.setRenderTarget(null);
+      // Upload textures a few per frame so the page stays responsive meanwhile.
+      let n=0;
+      for(const t of textures){renderer.initTexture(t);if(++n%8===0)await new Promise(r=>requestAnimationFrame(r));}
+    }catch(error){console.warn('Shader warm-up skipped.',error);}
+    finally{hidden.forEach(o=>{o.visible=false;});renderer.setRenderTarget(null);}
+  }
+  const ready=warm().then(()=>{document.getElementById('game-root').prepend(renderer.domElement);});
   renderer.domElement.addEventListener('webglcontextlost', event => {
     event.preventDefault();
     delete window.QuestWorld3D;
@@ -1017,7 +1270,7 @@ function createWorld(data) {
   });
   document.body.classList.add('world-3d');
   return {
-    render, project,
+    ready, render, project,
     greeterAnchor: () => (greet.arrived && !greet.done ? greet.anchor : null),
     setGreeterFrame: (frame) => { greet.frame = frame; },
     // Jump to the end of the walk (a tap or key press while the guide approaches).
@@ -1030,7 +1283,9 @@ function createWorld(data) {
 async function initializeWorld() {
   try {
     if (document.fonts?.ready) await document.fonts.ready;
-    window.QuestWorld3D = createWorld(window.QuestWorldData());
+    const world = createWorld(window.QuestWorldData());
+    await world.ready;
+    window.QuestWorld3D = world;
   } catch (error) {
     // The game displays its WebGL help panel if initialization fails.
     console.warn('3D rendering unavailable.', error);

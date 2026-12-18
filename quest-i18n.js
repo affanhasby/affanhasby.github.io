@@ -22,6 +22,7 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
   "greeter": {"name": "Affan", "role": "Software Quality Assurance", "text": "Hai, aku Affan, Software Quality Assurance. Tim developer baru menaikkan build baru ke environment development di kota kecilku. Mau bantu aku mengeceknya sebelum rilis ke production, atau langsung baca resume-ku?", "play": "Bantu Affan", "playSub": "Main · ±3 menit", "resume": "Lihat resume", "resumeSub": "English · 1 menit", "howto": "Cara bermain"},
   "hud": {
     "zone": "AREA",
+    "talk": "Ngobrol",
     "title": "AFFAN QUEST"
   },
   "mission": {
@@ -42,7 +43,8 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
       "fix": "Jalankan test",
       "regress": "Jalankan regression",
       "running": "Menjalankan test…",
-      "deploy": "Deploy ke production"
+      "deploy": "Deploy ke production",
+      "talk": "Ngobrol dengan Affan"
     },
     "status": {
       "env": "DEV · v5.0.0 · ",
@@ -59,7 +61,8 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
       "nextBug": "Bug berikutnya: <b>{company}</b>. Ikuti aku!",
       "regress": "Keenam bug beres! Sebelum naik ke production, jalankan <b>regression</b> lengkap: Playwright untuk web, Appium untuk mobile.",
       "toDeploy": "Regression <b>100% hijau</b>. Saatnya <b>deploy ke production</b>! Ikuti aku ke gedung Production.",
-      "free": "Makasih sudah membantu! Silakan jalan-jalan sepuasnya. CV-ku ada di <b>About Affan</b>."
+      "bye": "Makasih sudah ngobrol! Aku tunggu di sini, ya. Kalau mau ngobrol lagi, dekati aku dan tekan <b>E</b>.",
+      "free": "Makasih sudah membantu! Silakan jalan-jalan, aku temani. Mau ngobrol? Dekati aku dan tekan <b>E</b>, atau klik <b>Ngobrol</b> di atas."
     },
     "report": {
       "title": "Test Run · v5.0.0 · DEV",
@@ -230,6 +233,7 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
   "greeter": {"name": "Affan", "role": "Software Quality Assurance", "text": "Hi, I’m Affan, and I work in Software Quality Assurance. The developers just pushed a new build to the development environment in my little city. Want to help me test it before it ships to production, or read my resume right away?", "play": "Help Affan", "playSub": "Play · ~3 min", "resume": "View the resume", "resumeSub": "Read · 1 min", "howto": "How to play"},
   "hud": {
     "zone": "ZONE",
+    "talk": "Chat",
     "title": "AFFAN QUEST"
   },
   "mission": {
@@ -250,7 +254,8 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
       "fix": "Run the tests",
       "regress": "Run regression",
       "running": "Running tests…",
-      "deploy": "Deploy to production"
+      "deploy": "Deploy to production",
+      "talk": "Chat with Affan"
     },
     "status": {
       "env": "DEV · v5.0.0 · ",
@@ -267,7 +272,8 @@ window.QuestI18n={current:'en',setLang(l){this.current=l;},t(key){const d=this[t
       "nextBug": "Next bug: <b>{company}</b>. Follow me!",
       "regress": "All six bugs fixed! Before this goes to production, run the full <b>regression</b>: Playwright for web, Appium for mobile.",
       "toDeploy": "Regression is <b>100% green</b>. Time to <b>deploy to production</b>! Follow me to the Production building.",
-      "free": "Thanks for helping! Feel free to look around. My CV is under <b>About Affan</b>."
+      "bye": "Thanks for the chat! I’ll wait right here. Want to talk again? Walk up to me and press <b>E</b>.",
+      "free": "Thanks for helping! Look around, I’ll tag along. Want to chat? Walk up to me and press <b>E</b>, or click <b>Chat</b> up top."
     },
     "report": {
       "title": "Test Run · v5.0.0 · DEV",

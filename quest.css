@@ -1312,7 +1312,7 @@ body:has(#title-screen:not(.hide)) #dialog-box {
 #chaos-overlay {
   position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0;
   transition: opacity 1.4s ease;
-  background: radial-gradient(ellipse at center, transparent 42%, rgba(200, 32, 44, 0.5) 100%);
+  background: radial-gradient(ellipse at center, rgba(18, 22, 40, .12) 30%, rgba(70, 14, 30, .55) 100%);
 }
 #chaos-overlay.pulse { animation: chaos-pulse 1.6s ease-in-out infinite; }
 @keyframes chaos-pulse { 50% { filter: brightness(1.35); } }
@@ -1520,3 +1520,13 @@ body.dialog-open .guide-bubble, body.dialog-open #interact-prompt, body.dialog-o
 /* Performance: glass blur over a live WebGL canvas forces the browser to re-blur
    every panel on every frame. The panels are already near-opaque, so drop it. */
 *, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* Production deploy: the 3D pipeline tells the story; the card only announces LIVE, up top. */
+.deploy-overlay.prod { background: transparent; place-items: end center; padding-bottom: max(76px, 11vh); pointer-events: none; }
+.deploy-overlay.prod.running .deploy-card { display: none; }
+.deploy-overlay.prod.live { background: transparent; }
+.deploy-overlay.prod.live .deploy-card { width: auto; padding: 12px 22px; animation: live-pop .5s cubic-bezier(.34,1.56,.64,1); }
+@keyframes live-pop { from { transform: scale(.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .deploy-overlay.prod.live .deploy-card { animation: none; } }
+
+/* The 3D world draws the storm vignette itself (cheaper than a full-screen layer). */
+body.world-3d #chaos-overlay { display: none; }
