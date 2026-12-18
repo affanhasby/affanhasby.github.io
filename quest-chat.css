@@ -142,3 +142,9 @@ body.talking .dpad,body.talking #action-btn,body.talking .quest-log,body.talking
 html.talk-lock,html.talk-lock body{overflow:hidden;overscroll-behavior:none}
 html.talk-lock body{position:fixed;left:0;right:0}
 @media(pointer:coarse),(max-width:700px){body.talking .hud-top{visibility:hidden}}
+/* A picture still downloading: a soft pulse in its place instead of a half-drawn GIF. */
+.talk-log li.pic.loading img{opacity:0}
+.talk.room .talk-room-log li.pic.loading{position:relative;width:200px;height:150px;max-width:70vw;background:#1f4d44!important;animation:talk-wait 1.2s ease-in-out infinite}
+.talk.room .talk-room-log li.pic.loading img{position:absolute}
+.talk.room .talk-room-log li.pic img{transition:opacity .2s}
+@keyframes talk-wait{50%{opacity:.55}}

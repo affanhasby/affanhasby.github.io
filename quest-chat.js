@@ -39,7 +39,18 @@
       '🌐 Bahasa browser: ' + (navigator.languages || [navigator.language]).slice(0, 3).join(', '),
       '📱 Perangkat: ' + [device, os, browser].filter(Boolean).join(' · ') + ' · layar ' + screen.width + '×' + screen.height,
       '🔗 Datang dari: ' + from];
-    const send = place => window.$crisp.push(['do', 'message:send', ['text', [lines[0], place, ...lines.slice(1)].join('\n')]]);
+    // Sent as soon as Crisp has opened this visitor's session (a message queued before
+    // that may wait until the chat is opened), without waiting for the chat.
+    const whenReady = go => {
+      let done = false;
+      const fire = () => { if (!done) { done = true; go(); } };
+      window.$crisp.push(['on', 'session:loaded', fire]);
+      const t0 = Date.now(), poll = setInterval(() => {
+        let id = null; try { id = window.$crisp.get?.('session:identifier'); } catch (e) { /* not ready */ }
+        if (id || Date.now() - t0 > 20000) { clearInterval(poll); fire(); }
+      }, 300);
+    };
+    const send = place => whenReady(() => window.$crisp.push(['do', 'message:send', ['text', [lines[0], place, ...lines.slice(1)].join('\n')]]));
     const fallback = '📍 Lokasi kira-kira: tidak terbaca (lihat panel pengunjung Crisp)';
     let sent = false;
     const once = place => { if (!sent) { sent = true; send(place); } };
@@ -227,8 +238,10 @@
         const preview = gif.images?.fixed_width_small?.url || gif.images?.fixed_width?.url;
         const full = gif.images?.downsized?.url || gif.images?.original?.url;
         if (!preview || !full) continue;
+        // Affan gets the bigger GIF; the visitor's own chat shows the light 200px one.
+        const show = gif.images?.fixed_width?.url || preview;
         const b = document.createElement('button');
-        b.type = 'button'; b.dataset.gif = full; b.title = gif.title || 'GIF';
+        b.type = 'button'; b.dataset.gif = full; b.dataset.show = show; b.title = gif.title || 'GIF';
         const img = document.createElement('img');
         img.src = preview; img.alt = gif.title || 'GIF'; img.loading = 'lazy';
         b.appendChild(img);
@@ -236,11 +249,11 @@
       }
     } catch (e) { if (session && ask === session.gifAsk) grid.textContent = t().gifError; }
   }
-  function sendGif(url, title) {
+  function sendGif(url, title, show) {
     if (!session || session.phase !== 'live') return;
     crisp('do', 'message:send', ['animation', { url, type: 'image/gif' }]);
     session.wrote = true;
-    add('me', title || 'GIF', { img: url });
+    add('me', title || 'GIF', { img: show || url });
   }
 
   function build() {
@@ -296,7 +309,7 @@
       if (plus) toggleTray();
       else if (tab) showTab(tab.dataset.tab);
       else if (emoji) insertEmoji(emoji.dataset.emoji);
-      else if (gif) { sendGif(gif.dataset.gif, gif.title); toggleTray(false); }
+      else if (gif) { sendGif(gif.dataset.gif, gif.title, gif.dataset.show); toggleTray(false); }
     });
     el.addEventListener('input', e => {
       if (!e.target.classList.contains('talk-gif-q')) return;
@@ -393,8 +406,11 @@
       const img = document.createElement('img');
       img.src = extra.img; img.alt = text;
       // A picture that fails to load falls back to its name.
-      img.addEventListener('error', () => { item.classList.remove('pic'); body.textContent = text; }, { once: true });
-      img.addEventListener('load', () => { const log = part('.talk-log'); if (log) toNewest(log); }, { once: true });
+      // GIFs paint top to bottom while they download: keep a soft placeholder until
+      // the whole picture is in, so no half-drawn frame shows.
+      item.classList.add('loading');
+      img.addEventListener('error', () => { item.classList.remove('pic', 'loading'); body.textContent = text; }, { once: true });
+      img.addEventListener('load', () => { item.classList.remove('loading'); const log = part('.talk-log'); if (log) toNewest(log); }, { once: true });
       body.appendChild(img);
     } else body.textContent = text;
     item.append(name, body);
