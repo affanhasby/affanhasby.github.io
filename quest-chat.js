@@ -15,14 +15,19 @@
   loader.src = 'https://client.crisp.chat/l.js'; loader.async = true;
   document.head.appendChild(loader);
 
-  // A note in Affan's Crisp inbox for every visit (once per page per browser session):
+  // A note in Affan's Crisp inbox when someone visits (once per visitor per day):
   // the approximate location from the visitor's IP (looked up with GeoJS, a free
   // service with no key) plus what only the browser knows.
   (function noteVisit() {
     if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || navigator.webdriver) return;
     const page = document.body?.dataset.chat === 'instant' ? 'Resume' : 'Game (Career District)';
-    const key = 'affan-visit-noted:' + page;
-    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) { /* private mode: note anyway */ }
+    // Once per visitor: the same browser coming back within a day (any page, any tab,
+    // reloads included) sends nothing more.
+    const key = 'affan-visit-noted', DAY = 24 * 60 * 60 * 1000;
+    try {
+      if (Date.now() - Number(localStorage.getItem(key) || 0) < DAY) return;
+      localStorage.setItem(key, String(Date.now()));
+    } catch (e) { return; /* no storage: skip rather than risk repeats */ }
     const ua = navigator.userAgent;
     const device = /iPad|Tablet/i.test(ua) ? 'Tablet' : /Mobi|iPhone|Android/i.test(ua) ? 'HP' : 'Laptop/PC';
     const os = /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : '';
