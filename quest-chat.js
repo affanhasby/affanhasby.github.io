@@ -15,6 +15,34 @@
   loader.src = 'https://client.crisp.chat/l.js'; loader.async = true;
   document.head.appendChild(loader);
 
+  // A note in Affan's Crisp inbox for every visit (once per page per browser session).
+  // Crisp adds the visitor's approximate location from their IP beside the
+  // conversation; the note adds what only the browser knows.
+  (function noteVisit() {
+    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || navigator.webdriver) return;
+    const page = document.body?.dataset.chat === 'instant' ? 'Resume' : 'Game (Career District)';
+    const key = 'affan-visit-noted:' + page;
+    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) { /* private mode: note anyway */ }
+    const ua = navigator.userAgent;
+    const device = /iPad|Tablet/i.test(ua) ? 'Tablet' : /Mobi|iPhone|Android/i.test(ua) ? 'HP' : 'Laptop/PC';
+    const os = /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : '';
+    const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '';
+    let from = 'langsung (ketik alamat / bookmark)';
+    try { if (document.referrer && new URL(document.referrer).host !== location.host) from = new URL(document.referrer).host.replace(/^www\./, ''); } catch (e) { /* keep default */ }
+    const utm = new URLSearchParams(location.search).get('utm_source');
+    if (utm) from += ' (utm: ' + utm + ')';
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '?';
+    const off = -new Date().getTimezoneOffset() / 60;
+    const local = new Date().toLocaleString('id-ID', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+    const text = ['👀 Pengunjung baru · ' + page,
+      '🕒 Zona waktu: ' + tz + ' (UTC' + (off >= 0 ? '+' : '') + off + ') · jam di sana ' + local,
+      '🌐 Bahasa browser: ' + (navigator.languages || [navigator.language]).slice(0, 3).join(', '),
+      '📱 Perangkat: ' + [device, os, browser].filter(Boolean).join(' · ') + ' · layar ' + screen.width + '×' + screen.height,
+      '🔗 Datang dari: ' + from,
+      '📍 Lokasi kira-kira (dari IP): lihat panel pengunjung di kanan.'].join('\n');
+    window.$crisp.push(['do', 'message:send', ['text', text]]);
+  })();
+
   const WAIT_MS = 3 * 60 * 1000;
   const BUBBLE_MS = 9000;
   const copy = {
@@ -378,9 +406,12 @@
       const box = [...el.querySelectorAll('.talk-live,.talk-card')].map(n => n.getBoundingClientRect()).find(r => r.height > 0);
       const canvas = document.querySelector('#game-root canvas')?.getBoundingClientRect();
       if (canvas && canvas.height) {
-        const top = Math.max(canvas.top, window.visualViewport ? visualViewport.offsetTop : 0);
-        const bottom = Math.min(canvas.bottom, box ? box.top : canvas.bottom);
-        window.QuestChatView = { frac: Math.min(.5, Math.max(.12, ((top + bottom) / 2 - canvas.top) / canvas.height)) };
+        // The open area: what is visible (above the keyboard), minus the chat panel,
+        // which sits at the bottom on big screens and at the top on phones.
+        const vv = window.visualViewport;
+        let top = Math.max(canvas.top, vv ? vv.offsetTop : 0), bottom = Math.min(canvas.bottom, vv ? vv.offsetTop + vv.height : canvas.bottom);
+        if (box) { if (box.top + box.height / 2 < (top + bottom) / 2) top = Math.max(top, box.bottom); else bottom = Math.min(bottom, box.top); }
+        window.QuestChatView = { frac: Math.min(.85, Math.max(.15, ((top + bottom) / 2 - canvas.top) / canvas.height)) };
       }
     }
     if (session.phase === 'connecting') {
@@ -437,24 +468,43 @@
 
   // Phones: the on-screen keyboard covers the bottom of the page without resizing it,
   // so the chat follows the visible area (visualViewport) and sits right above it.
+  // Phones. iOS slides the whole page up to uncover a focused field, and the slide
+  // jitters with anything that tries to follow it. So nothing follows it: in the game
+  // the chat sits at the top of the screen, where the keyboard never reaches, and the
+  // resume's chat room locks the page behind it and resizes to the visible height
+  // once the keyboard has settled.
+  const phone = () => matchMedia('(pointer: coarse)').matches || innerWidth <= 700;
   function fitKeyboard(on) {
-    const vv = window.visualViewport;
+    const vv = window.visualViewport, root = document.documentElement;
+    if (!on) {
+      if (vv) { vv.removeEventListener('resize', fitKeyboard.later); vv.removeEventListener('scroll', fitKeyboard.later); }
+      clearTimeout(fitKeyboard.timer);
+      if (fitKeyboard.locked) {
+        const y = fitKeyboard.locked.y; root.classList.remove('talk-lock'); document.body.style.top = '';
+        window.scrollTo(0, y); fitKeyboard.locked = null;
+      }
+      return;
+    }
+    if (session.mode === 'room' && phone()) {
+      // The page behind the room can't scroll, so iOS has nothing to slide.
+      fitKeyboard.locked = { y: window.scrollY };
+      document.body.style.top = -fitKeyboard.locked.y + 'px'; root.classList.add('talk-lock');
+      // Drags inside the room only scroll its message list.
+      session.el.addEventListener('touchmove', e => { if (!e.target.closest('.talk-room-log,.talk-grid,.talk-gif-grid')) e.preventDefault(); }, { passive: false });
+    }
     if (!vv) return;
-    if (!on) { vv.removeEventListener('resize', fitKeyboard.fit); vv.removeEventListener('scroll', fitKeyboard.fit); return; }
     fitKeyboard.fit = () => {
       if (!session) return;
-      // The layout height stays put when the keyboard opens (on iOS innerHeight does
-      // not), so the keyboard is whatever of it lies below the visible area.
-      const full = session.el.clientHeight || document.documentElement.clientHeight;
-      const kb = Math.max(0, full - vv.height - vv.offsetTop), open = vv.height < full - 120, st = session.el.style;
-      st.setProperty('--vv-top', vv.offsetTop + 'px');
+      const full = document.documentElement.clientHeight, open = vv.height < full - 120, st = session.el.style;
+      if (session.mode === 'room' && vv.offsetTop) window.scrollTo(0, 0);
       st.setProperty('--vv-h', vv.height + 'px');
-      st.setProperty('--kb', kb + 'px');
       const was = session.el.classList.contains('kb');
       session.el.classList.toggle('kb', open);
       if (open && !was) { const log = session.el.querySelector('.talk-room-log'); if (log) log.scrollTop = log.scrollHeight; }
     };
-    vv.addEventListener('resize', fitKeyboard.fit); vv.addEventListener('scroll', fitKeyboard.fit);
+    // Wait for the keyboard to finish moving, then fit once.
+    fitKeyboard.later = () => { clearTimeout(fitKeyboard.timer); fitKeyboard.timer = setTimeout(fitKeyboard.fit, 90); };
+    vv.addEventListener('resize', fitKeyboard.later); vv.addEventListener('scroll', fitKeyboard.later);
     fitKeyboard.fit();
   }
   function end() {

@@ -119,11 +119,19 @@ body.talking .dpad,body.talking #action-btn,body.talking .quest-log,body.talking
   .talk-head{gap:6px;font-size:10px}
   .talk-head .talk-ghost{padding:6px 10px}
 }
-.talk.kb .talk-live{bottom:calc(var(--kb,0px) + 8px)}
 .talk.kb .talk-log{max-height:min(18vh,140px)}
-/* The room always matches the visible area on phones, keyboard or not. */
-@media(max-width:560px){.talk.room{top:var(--vv-top,0);bottom:auto;height:var(--vv-h,100%)}.talk.room .talk-room{height:100%}}
-.talk.room.kb{top:var(--vv-top,0);bottom:auto;height:var(--vv-h,100%);padding:0}
-.talk.room.kb .talk-room{height:100%;border-radius:0;border:0}
 .talk.kb .talk-tray .talk-gif-grid{height:120px}
 .talk.kb .talk-grid.emoji{max-height:110px}
+/* Phones: the walk-and-talk chat sits at the top, out of the keyboard's way (its tray
+   opens below the message box); the chat room fills the visible height over a locked page. */
+@media(pointer:coarse),(max-width:700px){
+  .talk:not(.room) .talk-card,.talk:not(.room) .talk-live{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 8px)}
+  .talk-live{display:none}
+  .talk[data-phase=live] .talk-live{display:flex;flex-direction:column}
+  .talk-live .talk-tray{order:3;margin:8px 0 0}
+  .talk-live .talk-log{max-height:22vh}
+}
+@media(max-width:560px){.talk.room{top:0;bottom:auto;height:var(--vv-h,100%)}.talk.room .talk-room{height:100%}}
+html.talk-lock,html.talk-lock body{overflow:hidden;overscroll-behavior:none}
+html.talk-lock body{position:fixed;left:0;right:0}
+@media(pointer:coarse),(max-width:700px){body.talking .hud-top{visibility:hidden}}
