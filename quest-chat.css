@@ -121,6 +121,8 @@ body.talking .dpad,body.talking #action-btn,body.talking .quest-log,body.talking
 }
 .talk.kb .talk-live{bottom:calc(var(--kb,0px) + 8px)}
 .talk.kb .talk-log{max-height:min(18vh,140px)}
+/* The room always matches the visible area on phones, keyboard or not. */
+@media(max-width:560px){.talk.room{top:var(--vv-top,0);bottom:auto;height:var(--vv-h,100%)}.talk.room .talk-room{height:100%}}
 .talk.room.kb{top:var(--vv-top,0);bottom:auto;height:var(--vv-h,100%);padding:0}
 .talk.room.kb .talk-room{height:100%;border-radius:0;border:0}
 .talk.kb .talk-tray .talk-gif-grid{height:120px}
