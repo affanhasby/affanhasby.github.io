@@ -42,6 +42,10 @@
   const workers = [walker('worker-carry', [43,8.2], [48,8.2], '#efb254', 0.5),
     walker('worker-hammer', [45.8,8.3], [45.8,8.3], '#ed965a', 0),
     walker('worker-plan', [48.8,6.6], [48.8,6.6], '#eac266', 0)];
+  // Everyone on foot, built once instead of spread into a new array every frame.
+  const people = [...stories, ...crowd, ...workers];
+  // Scratch vehicle for the next-step collision test, reused every frame.
+  const probe = { kind: 'car', x: 0, z: 0, angle: 0 };
   function walk(person, dt, player, talkingId) {
     const length = Math.hypot(person.end[0] - person.start[0], person.end[1] - person.start[1]);
     const near = player && Math.hypot(person.x - player.x, person.z - player.z) < 1.8;
@@ -84,11 +88,11 @@
     celebrationMix=Math.max(0,Math.min(1,celebrationMix+(celebrating?1:-1)*dt*1.25));
     // Hold route progress while everyone celebrates, including time to reboard.
     if(celebrating || celebrationMix>0) {
-      [...stories,...crowd,...workers].forEach(p=>{p.moving=false;});
+      people.forEach(p=>{p.moving=false;});
       traffic.forEach(v=>{v.velocity=0;});
       return;
     }
-    [...stories, ...crowd, ...workers].forEach(person => walk(person, dt, player, talkingId));
+    people.forEach(person => walk(person, dt, player, talkingId));
     for (const vehicle of traffic) {
       const lane = vehicle.direction * 0.62;
       const ahead = onRoad(vehicle.distance + vehicle.direction * 1.8, lane);
@@ -101,8 +105,8 @@
       vehicle.velocity = yieldToPlayer || queueAhead ? 0 : Math.min(vehicle.speed, vehicle.velocity + dt * 2);
       const nextDistance = vehicle.distance + vehicle.direction * vehicle.velocity * dt;
       const next = onRoad(nextDistance,lane);
-      const candidate = {...vehicle,x:next.x,z:next.z,angle:next.angle+(vehicle.direction<0?Math.PI:0)};
-      if (player && intersectsVehicle(player.x,player.z,candidate,0.42)) vehicle.velocity=0;
+      probe.kind = vehicle.kind; probe.x = next.x; probe.z = next.z; probe.angle = next.angle + (vehicle.direction < 0 ? Math.PI : 0);
+      if (player && intersectsVehicle(player.x,player.z,probe,0.42)) vehicle.velocity=0;
       else vehicle.distance=nextDistance;
       const point = onRoad(vehicle.distance, lane);
       vehicle.x = point.x; vehicle.z = point.z;
@@ -110,5 +114,5 @@
     }
   }
   update(0);
-  window.QuestCity = { stories, crowd, traffic, workers, update, onRoad, blocksPlayer, intersectsVehicle, getTimeOfDay, get celebrationMix(){return celebrationMix;}, get time() { return elapsed; } };
+  window.QuestCity = { stories, crowd, traffic, workers, people, update, onRoad, blocksPlayer, intersectsVehicle, getTimeOfDay, get celebrationMix(){return celebrationMix;}, get time() { return elapsed; } };
 })();

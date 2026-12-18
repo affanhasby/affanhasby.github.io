@@ -73,7 +73,7 @@ assert.equal(run('game.state'), 'playing');
 assert.equal(run('game.step'), 'move');
 assert(run('game.chaosStart > 0'), 'the release breaks the city');
 assert(run('game.guide.visible'), 'Affan appears beside the player');
-run("game.keys.add('w'); keyTime.set('w', Date.now()); for (let i = 0; i < 10; i++) update(0.05)");
+run("game.keys.add('w'); for (let i = 0; i < 10; i++) update(0.05)");
 assert(run('game.player.y < 23 * TILE'), 'movement still advances the player');
 assert.equal(run('game.step'), 'to-ai', 'walking completes the movement tutorial');
 run('resetAllInput()');

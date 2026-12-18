@@ -1,29 +1,26 @@
-.experience-modal{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:28px;background:#071b2db8;backdrop-filter:blur(10px);overflow:auto;color:#edf1e6}
+.experience-modal{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:28px;background:#071b2db8;overflow:auto;color:#edf1e6}
 .experience-panel{position:relative;width:min(1140px,100%);max-height:calc(100dvh - 56px);overflow:auto;background:#163c3b;border:1px solid #c9ddbb40;border-radius:25px;box-shadow:0 30px 100px #05192388;display:grid;grid-template-columns:1fr .8fr}
 .experience-close{position:absolute;z-index:4;top:15px;right:16px;width:38px;height:38px;border-radius:50%;border:1px solid #abc4ba66;background:#183934;color:#edf1e6;font-size:25px;cursor:pointer}
 .career-copy{padding:44px 36px}.opportunity-badge{font-size:11px;font-weight:700;letter-spacing:.13em;color:#d5efad;display:flex;gap:9px;align-items:center}
 .opportunity-badge>span{width:7px;height:7px;border-radius:50%;background:#bce898;box-shadow:0 0 14px #bce89866}
 .experience-panel h2{font:400 clamp(32px,3.4vw,50px)/1.06 'DM Serif Display',Georgia,serif;letter-spacing:-.035em;margin:19px 0;color:#f6f1dc}
 .career-identity{font-size:13px;font-weight:600;line-height:1.6;color:#d8e6d2}.career-intro{font-size:16px;line-height:1.75;color:#c1d2c9;margin:18px 0}
-.career-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:24px 0;border-top:1px solid #ffffff15;border-bottom:1px solid #ffffff15;margin:24px 0}
-.career-stats b{display:block;font-size:30px;font-weight:600;color:#e5f2c7}.career-stats span{display:block;font-size:12px;line-height:1.5;margin-top:6px;color:#b6cbc2}
 .career-copy h3{font-size:15px;margin-bottom:14px}.career-copy ul{padding-left:19px;color:#c6d6cc;font-size:14px;line-height:1.7}.career-copy li{margin:9px 0}
 .career-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}.experience-primary,.experience-secondary{display:inline-flex;justify-content:center;align-items:center;gap:8px;text-decoration:none;padding:14px 18px;border-radius:11px;font:600 14px Inter,sans-serif;cursor:pointer}
 .experience-primary{background:#d9edaf;color:#1e4538;border:1px solid #d9edaf}.experience-secondary{background:transparent;color:#ecf0dd;border:1px solid #e1e9d244}.experience-primary:hover{background:#f1f6d9}.experience-secondary:hover{background:#ffffff10}
 .career-note{font-size:11px;line-height:1.6;color:#a1bdb1;margin-top:22px}.career-document{background:#0f302f;padding:68px 25px 28px;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center}
 .document-toggle{font:500 13px Inter,sans-serif;color:#ddeccd;border:0;background:transparent;cursor:pointer}.cv-paper{background:#fff;box-shadow:0 20px 50px #051f2359;transform:rotate(1.5deg);width:100%;border-radius:3px;overflow:hidden}.cv-paper img{display:block;width:100%;height:auto;user-select:auto}
 .reading-cv .experience-panel{display:block;width:min(1150px,100%)}.reading-cv .career-copy{display:none}.reading-cv .career-document{padding:64px 28px 28px;justify-content:flex-start}.reading-cv .cv-paper{transform:none;max-width:1000px}
-.celebration-view{background:#081a3538;backdrop-filter:none;align-items:end;padding-bottom:35px}.celebration-view .experience-panel{display:block;max-width:610px;padding:30px;text-align:center;background:#13363cee;overflow:visible}
+.celebration-view{background:#081a3538;align-items:end;padding-bottom:35px}.celebration-view .experience-panel{display:block;max-width:610px;padding:30px;text-align:center;background:#13363cee;overflow:visible}
 .celebration-view .opportunity-badge{justify-content:center}.celebration-view h2{font-size:35px}.celebration-view .career-intro{font-size:15px}.celebration-view .career-actions{justify-content:center}.passport-stamp{width:65px;height:65px;display:grid;place-items:center;border-radius:50%;background:#def0b1;color:#204f44;font-size:39px;margin:-60px auto 24px;box-shadow:0 0 0 8px #d8edac20}
 .passport-counts{display:flex;justify-content:center;gap:44px;margin:16px 0}.passport-counts span{font-size:12px;color:#bed5c9;display:grid;gap:5px}.passport-counts b{font-size:25px;color:#e3efb8}
-.experience-open .mobile-controls,.experience-open .dialog-box,.experience-open .hint-banner{visibility:hidden}.quick-info{font-size:13px;padding:0 14px;width:auto;gap:8px}.quick-info span:first-child{font:700 19px Georgia,serif}
+.experience-open .mobile-controls{visibility:hidden}.quick-info{font-size:13px;padding:0 14px;width:auto;gap:8px}.quick-info span:first-child{font:700 19px Georgia,serif}
 .time-badge{font-size:12px;gap:7px;min-height:40px}.info-modal .panel{max-width:650px}.info-modal .name{font-size:42px}.info-modal .contact-row .v{max-width:68%;line-height:1.7}.info-cv{margin-top:10px;background:transparent!important;color:#e8efce!important;border:1px solid #d7e4bd55!important}
-@media(max-width:760px){.experience-modal{padding:12px}.experience-panel{max-height:calc(100dvh - 24px);display:block;border-radius:18px}.career-copy{padding:50px 23px 25px}.career-document{padding:20px 28px 30px}.cv-paper{max-width:350px}.reading-cv .cv-paper{max-width:none}.reading-cv .career-document{padding:65px 8px 15px}.career-stats{gap:10px}.career-stats b{font-size:26px}.career-stats span{font-size:11px}.career-actions>*{flex:1}.celebration-view{padding:12px 12px 25px}.celebration-view .experience-panel{padding:27px 20px}.celebration-view h2{font-size:30px}.time-badge{display:none}.quick-info{padding:0 11px}.quick-info span:last-child{display:none}}
+@media(max-width:760px){.experience-modal{padding:12px}.experience-panel{max-height:calc(100dvh - 24px);display:block;border-radius:18px}.career-copy{padding:50px 23px 25px}.career-document{padding:20px 28px 30px}.cv-paper{max-width:350px}.reading-cv .cv-paper{max-width:none}.reading-cv .career-document{padding:65px 8px 15px}.career-actions>*{flex:1}.celebration-view{padding:12px 12px 25px}.celebration-view .experience-panel{padding:27px 20px}.celebration-view h2{font-size:30px}.time-badge{display:none}.quick-info{padding:0 11px}.quick-info span:last-child{display:none}}
 /* Keep the completion card scrollable on short landscape screens. */
 .celebration-view .experience-panel{overflow:auto}
 .passport-stamp{margin:0 auto 18px}
 .experience-panel button:focus-visible,.experience-panel a:focus-visible{outline:3px solid #e8d28c;outline-offset:4px}
-.career-stats{grid-template-columns:repeat(2,1fr)}
 /* Leave the sky visible while the whole district celebrates. */
 .celebration-view{padding-bottom:18px;background:linear-gradient(0deg,#071b2d77,transparent 42%)}
 .celebration-view .experience-panel{max-width:720px;padding:18px 30px;background:#13363ce8}
@@ -37,25 +34,6 @@
 .celebration-view .career-actions>*{padding:10px 15px}
 @media(max-width:760px){.celebration-view .experience-panel{padding:18px}.celebration-view h2{font-size:24px}.celebration-view .career-intro{display:none}.celebration-view .opportunity-badge{font-size:9px}}
 /* Bug ticket — exploratory-testing side quest */
-.bug-report-view .experience-panel{display:block;max-width:540px;padding:30px 30px 26px}
-.bug-ticket-head{display:flex;align-items:center;gap:10px}
-.bug-key{font:600 12px 'JetBrains Mono',monospace;letter-spacing:.06em;color:#bed5c9;background:#ffffff10;border:1px solid #e1e9d22e;border-radius:7px;padding:4px 8px}
-.bug-sev{font:700 10px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;border-radius:999px;padding:4px 10px}
-.sev-trivial{background:#d7e3dc;color:#24443f}.sev-minor{background:#e8d28c;color:#4a3a10}
-.sev-major{background:#f0a66f;color:#4a2410}.sev-critical{background:#e5685a;color:#fff}
-.bug-report-view .experience-panel h2{font-size:30px;margin:14px 40px 16px 0}
-.bug-field h3{font:700 10px Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#9fbcae;margin:0 0 6px}
-.bug-field ol{margin:0 0 16px;padding-left:20px;font-size:14px;line-height:1.6}
-.bug-field p{margin:0;font-size:14px;line-height:1.55}
-.bug-compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.bug-compare .bug-field{background:#ffffff0b;border:1px solid #e1e9d21f;border-radius:12px;padding:12px 14px}
-.bug-compare .bug-field.actual{border-color:#e5685a66;background:#e5685a14}
-.bug-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
-.bug-stamp{font:700 13px 'JetBrains Mono',monospace;letter-spacing:.18em;color:#bce898;border:2px solid #bce898;border-radius:6px;padding:4px 10px;transform:rotate(-4deg)}
-.bug-progress{font-size:13px;color:#bed5c9}
-.bug-report-view .career-actions{margin-top:18px}.bug-report-view .career-actions>*{flex:1}
-@media(max-width:760px){.bug-report-view .experience-panel{padding:24px 20px 20px}.bug-report-view .experience-panel h2{font-size:25px}.bug-compare{grid-template-columns:1fr}}
-.bug-note{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:#e8d28c1a;border:1px solid #e8d28c40;color:#f1e6bd;font-size:13px;line-height:1.5}
 /* Phones: one slim row of small icons, so the city stays visible. The brand chip
    goes (the title screen already shows it); the test-run chip takes its place. */
 @media(max-width:700px){
@@ -75,52 +53,8 @@
 }
 /* Calmer screen: the test-run chip already carries the status, so the brand, area,
    clock and the bottom status pill step aside during play. */
-.hud-top>.hud-cluster:first-child,.time-badge,#city-status{display:none!important}
+.hud-top>.hud-cluster:first-child,.time-badge{display:none!important}
 .hud-top{justify-content:flex-end}
-/* ===== Walk and talk with Affan (quest-chat.js) ===== */
-.talk{position:fixed;inset:0;z-index:40;pointer-events:none;font:500 14px/1.45 Inter,system-ui,sans-serif;color:#f4f7f2}
-.talk>*{pointer-events:auto}
-.talk-card,.talk-live{position:absolute;left:50%;transform:translateX(-50%);display:none}
-.talk[data-phase=connecting] .talk-connect,.talk[data-phase=away] .talk-away{display:flex}
-.talk[data-phase=live] .talk-live{display:block}
-.talk-card{bottom:max(28px,6vh);width:min(360px,calc(100vw - 24px));flex-direction:column;align-items:center;text-align:center;gap:6px;padding:22px 22px 16px;border-radius:20px;background:rgba(16,52,45,.96);border:1.5px solid #9ff0b8;box-shadow:0 18px 50px rgba(0,0,0,.35);animation:talk-in .35s ease-out}
-.talk-card b{font-size:16px}.talk-card p{margin:0;color:#cfe6dc;font-size:13px}
-.talk-signal{position:relative;width:64px;height:64px;margin-bottom:6px;display:grid;place-items:center}
-.talk-signal span{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#e8efce;color:#173c39;font:800 18px/1 "DM Serif Display",serif}
-.talk-signal i{position:absolute;inset:10px;border-radius:50%;border:2px solid #9ff0b8;animation:talk-ping 2.4s ease-out infinite;opacity:0}
-.talk-signal i:nth-child(2){animation-delay:.8s}.talk-signal i:nth-child(3){animation-delay:1.6s}
-.talk-clock{font:600 12px/1 "JetBrains Mono",monospace;color:#9ff0b8;letter-spacing:.06em;margin-top:2px}
-.talk-ghost{margin-top:6px;background:none;border:1px solid #d7e4bd55;color:#e8efce;border-radius:999px;padding:7px 16px;font:600 12px Inter,sans-serif;cursor:pointer}
-.talk-ghost:hover{border-color:#9ff0b8}
-.talk-mail{margin-top:8px;display:inline-block;padding:10px 18px;border-radius:999px;background:#e8efce;color:#173c39;font-weight:700;text-decoration:none;word-break:break-all}
-.talk-live{bottom:max(18px,3vh);width:min(520px,calc(100vw - 20px));padding:10px;border-radius:20px;background:rgba(16,52,45,.88);border:1.5px solid #9ff0b855;box-shadow:0 18px 50px rgba(0,0,0,.3);animation:talk-in .35s ease-out}
-.talk-head{display:flex;align-items:center;gap:8px;padding:2px 4px 8px;font:700 11px/1 "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:#9ff0b8}
-.talk-head .talk-ghost{margin:0 0 0 auto;padding:5px 12px;text-transform:none;letter-spacing:0}
-.talk-dot{width:8px;height:8px;border-radius:50%;background:#4fd1a5;box-shadow:0 0 0 3px #4fd1a533}
-.talk-log{list-style:none;margin:0 0 8px;padding:0 4px;max-height:132px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;mask-image:linear-gradient(to bottom,transparent,#000 28px)}
-.talk-log li{font-size:13px;color:#dfeee6}.talk-log li b{margin-right:6px;color:#9ff0b8;font-weight:700}.talk-log li.me b{color:#ffe08a}
-.talk-form{display:flex;gap:8px}
-.talk-form input{flex:1;min-width:0;padding:11px 14px;border-radius:999px;border:1px solid #d7e4bd44;background:rgba(0,0,0,.22);color:#fff;font:500 14px Inter,sans-serif;outline:none}
-.talk-form input:focus{border-color:#9ff0b8}
-.talk-form button{padding:0 18px;border-radius:999px;border:0;background:#e8efce;color:#173c39;font:700 13px Inter,sans-serif;cursor:pointer}
-.talk-bubble{position:fixed;left:0;top:0;max-width:min(260px,70vw);padding:9px 13px;border-radius:14px;font-size:13.5px;line-height:1.4;background:#f4f7f2;color:#173c39;box-shadow:0 10px 26px rgba(0,0,0,.28);opacity:0;transition:opacity .25s;pointer-events:none;word-wrap:break-word}
-.talk-bubble.affan{background:rgba(16,52,45,.96);color:#f4f7f2;border:1.5px solid #9ff0b8}
-.talk-bubble.show{opacity:1}
-.talk-bubble.dots{letter-spacing:.2em;font-weight:800}
-.talk-bubble::after{content:"";position:absolute;left:var(--tail,50%);bottom:-6px;width:11px;height:11px;transform:translateX(-50%) rotate(45deg);background:inherit;border-right:inherit;border-bottom:inherit}
-body.talking .dpad,body.talking #action-btn,body.talking .quest-log,body.talking #guide-bubble,body.talking #interact-prompt{display:none!important}
-@keyframes talk-ping{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.6);opacity:0}}
-@keyframes talk-in{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
-@media(prefers-reduced-motion:reduce){.talk-signal i,.talk-card,.talk-live{animation:none}.talk-signal i{opacity:.5}}
-.talk-bubble.no-tail::after{display:none}
-/* Chat history: room for a real conversation; it scrolls, and only fades at the top
-   when older messages are hidden above. */
-.talk-log{display:block;max-height:min(38vh,300px);min-height:0;padding:2px 6px 2px 4px;mask-image:none;-webkit-mask-image:none;scrollbar-width:thin;scrollbar-color:#9ff0b855 transparent;overscroll-behavior:contain}
-.talk-log.more{mask-image:linear-gradient(to bottom,transparent,#000 26px);-webkit-mask-image:linear-gradient(to bottom,transparent,#000 26px)}
-.talk-log li{display:flex;gap:6px;padding:5px 0;line-height:1.45}
-.talk-log li b{flex:none;margin:0}
-.talk-log li span{white-space:pre-wrap;word-break:break-word}
-@media(max-width:700px){.talk-log{max-height:26vh}}
 /* HUD entry to the chat after the release. */
 .talk-btn[hidden]{display:none!important}
 .talk-btn{gap:7px;background:#e8efce!important;color:#173c39!important;border-color:#e8efce!important;font-weight:700}
@@ -131,4 +65,15 @@ body.talking .dpad,body.talking #action-btn,body.talking .quest-log,body.talking
 @media(max-width:700px){.talk-btn .talk-label{display:none}}
 .hud-top .talk-btn{width:auto;padding:0 14px;font-size:13px;display:inline-flex;align-items:center}
 @media(max-width:700px){.hud-top .talk-btn{width:34px;padding:0;justify-content:center}}
-.talk-log{max-height:min(30vh,240px)}
+/* Test run list: one aligned line per item, the current bug's detail underneath. */
+.quest-log .quest-list{display:flex;flex-direction:column;gap:2px}
+.quest-log .quest{display:grid;grid-template-columns:18px minmax(0,1fr);column-gap:8px;align-items:center;padding:4px 0;font-size:13px;line-height:1.4;text-decoration:none}
+.quest-log .quest .check{width:auto;font-size:11px;text-align:center}
+.quest-log .quest .qt{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quest-log .quest.done .qt{text-decoration:line-through;text-decoration-color:#e8efce55}
+.quest-log .quest .qd{grid-column:2;font-size:12px;color:#f4f7f2b3!important;line-height:1.35;margin-top:1px}
+.quest-log .qtag{flex:none;font:600 10px/1 "JetBrains Mono",monospace;letter-spacing:.04em;padding:3px 5px;border-radius:5px;background:#e8efce14;color:#cfe6dc}
+.quest-log .quest.bug .check i{display:block;width:7px;height:7px;margin:auto;border-radius:50%;background:#ff7b6b}
+.quest-log .quest.open{opacity:.78}
+.quest-log .quest.active.bug .qtag{background:#ff7b6b2e;color:#ffb4a8}
+.quest-log .quest.active.bug .check i{box-shadow:0 0 0 3px #ff7b6b40}

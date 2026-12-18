@@ -6,6 +6,9 @@ import * as THREE from './vendor/three.module.js';
 import logos from './assets/logos/relief.js';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Per-frame constants: no colour parsing or object literals inside the render loop.
+const LAMP_ON=new THREE.Color('#7ff0a6'), LAMP_ALARM=new THREE.Color('#ff5a4a'), LAMP_DIM=new THREE.Color('#5a1a1a');
+const FACING={ down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
 const materials = new Map();
 function material(color) {
   if (!materials.has(color)) materials.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true }));
@@ -128,8 +131,15 @@ function createWorld(data) {
     for (const side of [-1,1]) box(x + side * 1.6, 0.05, 20.5, 0.2, 0.15, 11.4, curb);
   }
   // Paving joins, pocket gardens, benches and street lights give the plaza scale.
-  for (let x = 7; x < 51; x += 4) box(x, 0.015, 20.4, 0.022, 0.012, 10.8, '#acb9b5');
-  for (const z of [17,21,24]) box(28, 0.017, z, 43, 0.012, 0.022, '#acb9b5');
+  // Flat strips, not thin boxes: a box this thin casts a hairline shadow and shows its
+  // dark sides, which read as black cracks across the plaza.
+  const joint = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  function paving(x, z, w, d) {
+    const strip = mesh(joint, '#acb9b5', x, 0.022, z);
+    strip.scale.set(w, 1, d); strip.castShadow = false;
+  }
+  for (let x = 7; x < 51; x += 4) paving(x, 20.4, 0.04, 10.8);
+  for (const z of [17,21,24]) paving(28, z, 43, 0.04);
   function streetTree(x,z) {
     box(x, 0.13, z, 0.9, 0.26, 0.9, '#72887b');
     box(x, 0.29, z, 0.78, 0.07, 0.78, '#557344');
@@ -567,7 +577,7 @@ function createWorld(data) {
     for(const v of sysViews) {
       const at=healTime?healTime(v.id):null, online=at!=null;
       v.off.visible=!online;v.on.visible=online;
-      v.lamp.material.color.set(online?'#7ff0a6':(Math.sin(time*6)>0?'#ff5a4a':'#5a1a1a'));
+      v.lamp.material.color.copy(online?LAMP_ON:(Math.sin(time*6)>0?LAMP_ALARM:LAMP_DIM));
       const age=online?(now-at)/1000:99, radius=age*WAVE_SPEED;
       v.ring.visible=online&&!reducedMotion&&radius<70;
       if(v.ring.visible){v.ring.scale.setScalar(Math.max(.01,radius));v.ring.material.opacity=Math.max(0,1-radius/70)*.9;}
@@ -577,7 +587,7 @@ function createWorld(data) {
     // Buildings wobble and show an unrendered template until their own bug is fixed.
     buildings.forEach((b,i)=>{
       const cx=b.bounds.x+b.bounds.w/2, cz=b.bounds.y+b.bounds.h/2;
-      const key=SITES.some(s=>s.building===b.bounds.id)?'site:'+b.bounds.id:'auto';
+      const key=b.healKey||(b.healKey=SITES.some(s=>s.building===b.bounds.id)?'site:'+b.bounds.id:'auto');
       const k=broken*(1-healed(key,cx,cz,now));
       b.group.rotation.z=k*(Math.sin(time*2.3+i)*.07+.05*Math.sin(i*3));
       b.group.rotation.x=k*Math.sin(time*1.7+i*2)*.04;
@@ -680,7 +690,7 @@ function createWorld(data) {
     const tube=box(.34,.96,.14,.13,.4,.13,'#e8b951',model.userData.body);
     tube.visible=false;model.userData.launcher=tube;launchers.push(model);
   }
-  for(const citizen of [...city.stories,...city.crowd,...city.workers]) {
+  for(const citizen of city.people) {
     const model=person(citizen.color,false,true);
     addLauncher(model);
     if(citizen.id.startsWith('worker')) {
@@ -1050,6 +1060,7 @@ function createWorld(data) {
     };
   })();
   if(post)post.enabled=true;
+  let tiltMix=1;
 
   const projected = new THREE.Vector3();
   const desiredFocus = new THREE.Vector3();
@@ -1116,13 +1127,13 @@ function createWorld(data) {
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     player.position.set(game.player.x / 32 + 0.32, 0.03, game.player.y / 32 + 0.4);
     const body = player.userData.body;
-    body.rotation.y = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 }[game.player.dir];
+    body.rotation.y = FACING[game.player.dir];
     const stride = game.player.moving && (game.state === 'playing' || game.state === 'chat') ? Math.sin(time * 14) : 0;
     player.userData.leftLeg.rotation.x = stride * 0.6;
     player.userData.rightLeg.rotation.x = -stride * 0.6;
     body.position.y = Math.abs(stride) * 0.055;
     ring.position.set(player.position.x, 0.09, player.position.z);
-    for(const citizen of [...city.stories,...city.crowd,...city.workers]) {
+    for(const citizen of city.people) {
       const model=citizenMeshes.get(citizen.id);
       model.position.set(citizen.x,0.06,citizen.z);
       model.userData.body.rotation.y=citizen.angle;
@@ -1181,8 +1192,8 @@ function createWorld(data) {
       const elapsed=celebrationAge-1-index*.07;if(elapsed<0)return;
       const phase=elapsed%4.6, flight=1.25, burst=phase-flight;
       model.updateWorldMatrix(true,true);
-      const origin=model.userData.launcher.getWorldPosition(new THREE.Vector3());
-      const apex=new THREE.Vector3(origin.x+(28-origin.x)*.24,10+(index%4)*1.3,origin.z+(16-origin.z)*.24);
+      const origin=model.userData.launcher.getWorldPosition(model.userData.origin||(model.userData.origin=new THREE.Vector3()));
+      const apex=(model.userData.apex||(model.userData.apex=new THREE.Vector3())).set(origin.x+(28-origin.x)*.24,10+(index%4)*1.3,origin.z+(16-origin.z)*.24);
       const hue=(index*.137+Math.floor(elapsed/4.6)*.17)%1;
       const count=phase<flight?8:48;
       for(let j=0;j<count;j++){
@@ -1228,7 +1239,10 @@ function createWorld(data) {
         arrow.firstElementChild.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
       }
     }
-    if (post?.enabled) post.render(); else renderer.render(scene, camera);
+    // The miniature blur suits the overview on the title screen; while playing the camera
+    // is close and the blur would smear the streets around the player, so it fades out.
+    if (post?.enabled) { tiltMix += ((document.body.classList.contains('is-playing') ? 0 : 1) - tiltMix) * Math.min(1, dt * 3); post.setTilt(tiltMix); post.render(); }
+    else renderer.render(scene, camera);
     if (rainbow.visible || vignette.visible) { renderer.autoClear = false; renderer.render(overlayScene, camera); renderer.autoClear = true; }
     // The greeter appears on the first visit to the title screen only.
     if (game.state !== 'title' && greet.start) greet.done = true;

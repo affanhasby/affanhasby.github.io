@@ -136,14 +136,90 @@ function isSolid(px, py) {
 const feet = () => ({ x: (game.player.x + 10) / TILE, y: (game.player.y + 19) / TILE });
 
 // ===== Affan, the guide =====
-// He walks L-shaped routes along the open corridors, so he never crosses a building.
+// He plans a route around everything in the district (buildings, lamp posts, benches,
+// trees, gardens, the pavilion and the consoles), keeping a clear margin from each,
+// on a half-tile grid, then straightens it so he walks natural lines.
 function corridor(y) { return y < 12 ? 9.8 : y > 27 ? 25.6 : y; }
+const NAV = (() => {
+  const R = 2, W = MAP_W * R, H = MAP_H * R, block = new Uint8Array(W * H);
+  const mark = (x0, y0, x1, y1, pad) => {
+    for (let gy = Math.max(0, Math.floor((y0 - pad) * R)); gy < Math.min(H, Math.ceil((y1 + pad) * R)); gy++)
+      for (let gx = Math.max(0, Math.floor((x0 - pad) * R)); gx < Math.min(W, Math.ceil((x1 + pad) * R)); gx++) block[gy * W + gx] = 1;
+  };
+  mark(0, 0, MAP_W, 1.4, 0); mark(0, MAP_H - 1.4, MAP_W, MAP_H, 0); mark(0, 0, 1.4, MAP_H, 0); mark(MAP_W - 1.4, 0, MAP_W, MAP_H, 0);
+  for (let y = 1; y < MAP_H - 1; y++) for (let x = 1; x < MAP_W - 1; x++) {
+    const t = MAP[y][x];
+    if (t === T.LANTERN) { mark(x + .4, y + .4, x + .6, y + .6, .8); mark(x + .5, y + .4, x + 1.2, y + .6, .4); }
+    else if (t === T.TREE) mark(x + .05, y + .05, x + .95, y + .95, .55);
+    else if (t === T.GRASS || t === T.WATER) mark(x, y, x + 1, y + 1, .35);
+  }
+  for (const b of BUILDINGS) mark(b.x, b.y, b.x + b.w, b.y + b.h, .5);
+  for (const [x, y] of [[12,20],[38,20],[23,19],[33,19]]) mark(x - .73, y - .3, x + .73, y + .25, .6);
+  mark(SIGNPOST.x + .38 - 1.6, SIGNPOST.y + .44 - 1.18, SIGNPOST.x + .38 + 1.6, SIGNPOST.y + .44 + 1.18, .5);
+  for (const sys of SYSTEMS) mark(sys.x - .85, sys.y - .65, sys.x + .85, sys.y + .65, .5);
+  const cell = (x, y) => [Math.max(0, Math.min(W - 1, Math.floor(x * R))), Math.max(0, Math.min(H - 1, Math.floor(y * R)))];
+  const free = (gx, gy) => gx >= 0 && gy >= 0 && gx < W && gy < H && !block[gy * W + gx];
+  // Nearest open cell, for a start or goal that sits inside a margin.
+  function open(gx, gy) {
+    if (free(gx, gy)) return [gx, gy];
+    for (let r = 1; r < 12; r++) {
+      let best = null, bd = Infinity;
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !free(gx + dx, gy + dy)) continue;
+        const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = [gx + dx, gy + dy]; }
+      }
+      if (best) return best;
+    }
+    return null;
+  }
+  function clear(ax, ay, bx, by) {
+    const n = Math.ceil(Math.hypot(bx - ax, by - ay) * R * 3);
+    for (let i = 1; i < n; i++) { const [gx, gy] = cell(ax + (bx - ax) * i / n, ay + (by - ay) * i / n); if (!free(gx, gy)) return false; }
+    return true;
+  }
+  function find(sx, sy, tx, ty) {
+    const a = open(...cell(sx, sy)), b = open(...cell(tx, ty));
+    if (!a || !b) return null;
+    const start = a[1] * W + a[0], goal = b[1] * W + b[0];
+    const g = new Float32Array(W * H).fill(Infinity), from = new Int32Array(W * H).fill(-1), done = new Uint8Array(W * H);
+    const heap = [], push = (i, f) => { heap.push([f, i]); let k = heap.length - 1; while (k) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top[1]; };
+    const h = i => Math.hypot(i % W - b[0], ((i / W) | 0) - b[1]);
+    g[start] = 0; push(start, h(start));
+    while (heap.length) {
+      const i = pop(); if (done[i]) continue; done[i] = 1; if (i === goal) break;
+      const x = i % W, y = (i / W) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if ((!dx && !dy) || !free(x + dx, y + dy)) continue;
+        if (dx && dy && (!free(x + dx, y) || !free(x, y + dy))) continue;
+        const j = (y + dy) * W + x + dx, cost = g[i] + (dx && dy ? Math.SQRT2 : 1);
+        if (cost < g[j]) { g[j] = cost; from[j] = i; push(j, cost + h(j)); }
+      }
+    }
+    if (from[goal] < 0 && goal !== start) return null;
+    const cells = []; for (let i = goal; i >= 0; i = from[i]) cells.push({ x: (i % W + .5) / R, y: (((i / W) | 0) + .5) / R });
+    cells.reverse();
+    // String-pull: keep only the corners he cannot see past.
+    const pts = [{ x: sx, y: sy }, ...cells, { x: tx, y: ty }], out = [];
+    let k = 0;
+    while (k < pts.length - 1) {
+      let j = pts.length - 1;
+      while (j > k + 1 && !clear(pts[k].x, pts[k].y, pts[j].x, pts[j].y)) j--;
+      out.push(pts[j]); k = j;
+    }
+    return out;
+  }
+  return { find };
+})();
 function guideTo(x, y) {
-  const g = game.guide, path = [], cy = corridor(g.y);
+  const g = game.guide;
   g.following = false;
-  if (Math.abs(cy - g.y) > 0.1) path.push({ x: g.x, y: cy });
-  path.push({ x, y: cy }, { x, y });
-  g.path = path;
+  const path = NAV.find(g.x, g.y, x, y);
+  if (path) { g.path = path; return; }
+  const cy = corridor(g.y), fallback = [];
+  if (Math.abs(cy - g.y) > 0.1) fallback.push({ x: g.x, y: cy });
+  fallback.push({ x, y: cy }, { x, y });
+  g.path = fallback;
 }
 function updateGuide(dt) {
   const g = game.guide, f = feet();
@@ -172,10 +248,12 @@ function updateGuide(dt) {
 // ===== Walk and talk: the player and Affan stroll the district while chatting =====
 // A loop along the open plaza; both walk it at a relaxed pace, Affan at the
 // player's shoulder. The camera follows the player as usual.
-const STROLL = [{ x: 10, y: 17.2 }, { x: 46, y: 17.2 }, { x: 46, y: 23.2 }, { x: 10, y: 23.2 }];
+const STROLL = [{ x: 9, y: 17.2 }, { x: 46, y: 17.2 }, { x: 46, y: 23.2 }, { x: 9, y: 23.2 }]; // clear of trees and benches
 const stroll = { walking: false, leg: 0, back: 'playing' };
 function enterChat() {
-  if (!['playing', 'celebration'].includes(game.state) || !window.QuestWorld3D) return false;
+  // Only once the player is out in the district (not behind the title screen).
+  const title = document.getElementById('title-screen');
+  if (!['playing', 'celebration'].includes(game.state) || !window.QuestWorld3D || (title && !title.classList.contains('hide'))) return false;
   resetAllInput();
   stroll.back = 'playing'; stroll.walking = false;
   game.state = 'chat'; game.player.moving = false;
@@ -197,10 +275,23 @@ function exitChat() {
   document.body.classList.remove('talking');
   if (game.state !== 'chat') return;
   game.state = stroll.back; game.player.moving = false;
+  freePlayer();
   // After a chat Affan stays where they parted instead of tagging along.
   Object.assign(game.guide, { moving: false, wave: true, quiet: false, path: [], following: false, stay: true });
   game.step = 'free'; say('bye');
   resetAllInput();
+}
+// The stroll ignores obstacles, so it can end inside a tree or bench: step out to
+// the nearest open spot.
+function freePlayer() {
+  const p = game.player;
+  if (!isSolid(p.x, p.y)) return;
+  for (let r = 4; r <= 96; r += 4) {
+    for (let a = 0; a < 16; a++) {
+      const x = p.x + Math.cos(a / 16 * Math.PI * 2) * r, y = p.y + Math.sin(a / 16 * Math.PI * 2) * r;
+      if (!isSolid(x, y)) { p.x = x; p.y = y; return; }
+    }
+  }
 }
 function updateStroll(dt) {
   const g = game.guide, p = game.player, f = feet();
@@ -527,8 +618,10 @@ function update(dt) {
   if (moving) {
     const speed = 155;
     const nx = game.player.x + dx * speed * dt, ny = game.player.y + dy * speed * dt;
-    if (!isSolid(nx, game.player.y)) game.player.x = nx;
-    if (!isSolid(game.player.x, ny)) game.player.y = ny;
+    // Standing inside something (a tree, a bench) must never trap the player.
+    const stuck = isSolid(game.player.x, game.player.y);
+    if (stuck || !isSolid(nx, game.player.y)) game.player.x = nx;
+    if (stuck || !isSolid(game.player.x, ny)) game.player.y = ny;
     game.player.animTime += dt;
     if (game.player.animTime > 0.13) {
       game.player.animTime = 0; game.player.frame = (game.player.frame + 1) % 2;
@@ -636,9 +729,7 @@ function updateGuideBubble() {
   if (innerWidth < 700) {
     // While Affan tells a story its card sits up top, so he speaks from below.
     if (game.step === 'story') {
-      const pill = document.getElementById('city-status')?.getBoundingClientRect();
-      const floor = pill && pill.height ? pill.top - 10 : innerHeight - 170;
-      place((innerWidth - w) / 2, floor - h, null);
+      place((innerWidth - w) / 2, innerHeight - 170 - h, null);
       return;
     }
     const log = document.querySelector('.quest-log')?.getBoundingClientRect();
@@ -663,49 +754,62 @@ function updateGuideBubble() {
   bubble.style.setProperty('--tail', Math.max(18, Math.min(w - 18, above.x - x)) + 'px');
   place(x, Math.max(top, Math.min(innerHeight - h - pad, y)), y >= top ? 'down' : null);
 }
-let lastCityStatus = '';
+// The chaos tint fades as bugs get fixed; the talk button appears after the deploy.
 function updateCityStatus() {
-  const overlay = document.getElementById('chaos-overlay'), pill = document.getElementById('city-status');
-  if (!overlay || !pill) return;
-  const n = fixedCount(), total = SITES.length, green = game.heal.has('auto'), live = game.heal.has('deploy');
-  const started = !!game.chaosStart && game.state !== 'title';
-  overlay.style.opacity = started && !green ? String(0.35 + 0.55 * (1 - n / total)) : '0';
-  overlay.classList.toggle('pulse', started && !green);
-  const showPill = started && game.step !== 'intro' && (!live || Date.now() - game.finishedAt < 12000);
-  const html = `<span class="dots">${SITES.map(s => `<i class="${game.heal.has('site:' + s.id) ? 'on' : ''}"></i>`).join('')}</span>` +
-    `<span>${live ? '✓ ' + questText('mission.status.live') : green ? '✓ ' + questText('mission.status.ready')
-      : `⚠ <span class="lbl">${questText('mission.status.env')}</span>` + questText('mission.status.bugs').replace('{n}', n).replace('{total}', total)}</span>`;
-  const key = html + showPill;
-  if (key === lastCityStatus) return;
-  lastCityStatus = key;
-  pill.innerHTML = html;
-  pill.classList.toggle('show', showPill);
-  pill.classList.toggle('ok', green);
+  const overlay = document.getElementById('chaos-overlay');
+  if (overlay) {
+    const started = !!game.chaosStart && game.state !== 'title', green = game.heal.has('auto');
+    const opacity = started && !green ? String(0.35 + 0.55 * (1 - fixedCount() / SITES.length)) : '0';
+    if (overlay.style.opacity !== opacity) overlay.style.opacity = opacity;
+    overlay.classList.toggle('pulse', started && !green);
+  }
+  const talkBtn = document.getElementById('talk-btn');
+  if (talkBtn) {
+    const on = game.heal.has('deploy') && game.state === 'playing' && !!window.QuestChat;
+    if (talkBtn.hidden === on) talkBtn.hidden = !on;
+    const label = questText('hud.talk');
+    if (talkBtn.dataset.label !== label) { talkBtn.dataset.label = label; talkBtn.querySelector('.talk-label').textContent = label; talkBtn.setAttribute('aria-label', questText('mission.prompt.talk')); }
+  }
 }
+
+
 function updateReport() {
-  const ql = document.getElementById('quest-list');
   const scanned = game.heal.has('ai'), live = game.heal.has('auto');
-  const row = (state, check, text) => `<div class="quest ${state}"><span class="check">${check}</span>${text}</div>`;
+  // Rebuild only when something the list shows has changed, not every frame.
+  const key = [window.QuestI18n.current, scanned, live, game.heal.has('deploy'), SITES.indexOf(game.target),
+    ...SITES.map(site => game.heal.has('site:' + site.id))].join();
+  if (key === lastReport) return;
+  lastReport = key;
+  const ql = document.getElementById('quest-list');
+  // One tidy line per item: a status mark, a short label. Only the bug Affan is
+  // heading to shows what is wrong, on a second muted line.
+  const row = (state, check, text, detail = '') => `<div class="quest ${state}"><span class="check">${check}</span>`
+    + `<span class="qt">${text}</span>${detail ? `<span class="qd">${detail}</span>` : ''}</div>`;
+  const tag = i => `<span class="qtag">BUG-0${i + 1}</span>`;
   const rows = [];
   rows.push(scanned ? row('done', '✓', questText('mission.report.aiDone'))
     : row('active', '▸', questText('mission.report.ai')));
   SITES.forEach((site, i) => {
     const card = siteCard(site.id), fixed = game.heal.has('site:' + site.id);
-    if (fixed) rows.push(row('done', '✓', `<b>${card.title}</b> · ${card.role}`));
-    else if (scanned) rows.push(row(game.target === site ? 'active' : 'locked', '🐞', `BUG-0${i + 1} · ${card.title}: ${card.bug}`));
-    else rows.push(row('locked', '○', questText('mission.report.unknown')));
+    if (fixed) rows.push(row('done', '✓', `${tag(i)}${card.title}`));
+    else if (scanned) {
+      const current = game.target === site;
+      rows.push(row(current ? 'active bug' : 'open bug', '<i></i>', `${tag(i)}${card.title}`, current ? card.bug : ''));
+    }
+    else if (i === 0) rows.push(row('locked', '○', questText('mission.report.unscanned').replace('{n}', SITES.length)));
   });
   rows.push(live ? row('done', '✓', questText('mission.report.regressDone'))
     : row(fixedCount() === SITES.length ? 'active' : 'locked', '○', questText('mission.report.regress')));
   rows.push(game.heal.has('deploy') ? row('done', '🚀', questText('mission.report.deployDone'))
     : row(live ? 'active' : 'locked', '○', questText('mission.report.deploy')));
   const html = rows.join('');
-  if (ql.dataset.rendered !== html) { ql.innerHTML = html; ql.dataset.rendered = html; flashReport(); }
+  if (ql.innerHTML !== html) { ql.innerHTML = html; flashReport(); }
   const title = document.getElementById('quest-title'), progress = document.getElementById('quest-progress');
   const tt = questText('mission.report.title'), pt = `${fixedCount()}/${SITES.length}`;
   if (title.textContent !== tt) title.textContent = tt;
   if (progress.textContent !== pt) progress.textContent = pt;
 }
+let lastReport = '';
 // The test report opens for a few seconds whenever it changes, then tucks itself
 // away. Phones keep the compact chip. Opening it by hand cancels the auto-close.
 let reportTimer = null;
@@ -731,29 +835,20 @@ function updateUI() {
       promptEl.style.left = p.x + 'px'; promptEl.style.top = p.y + 'px';
       promptEl.style.transform = 'translateX(-50%)';
       if (fixing) {
+        // Build the progress bar once per run, then only move its fill.
+        if (promptEl.dataset.mode !== 'run' + game.fixing.start) {
+          promptEl.dataset.mode = 'run' + game.fixing.start;
+          promptEl.innerHTML = `${questText('mission.prompt.running')} <span class="run-bar"><i></i></span>`;
+        }
         const k = Math.min(1, (performance.now() - game.fixing.start) / FIX_MS);
-        promptEl.innerHTML = `${questText('mission.prompt.running')} <span class="run-bar"><i style="width:${Math.round(k * 100)}%"></i></span>`;
-      } else promptEl.textContent = `[E] ${game.near.label}`;
+        promptEl.querySelector('.run-bar i').style.width = Math.round(k * 100) + '%';
+      } else {
+        const label = `[E] ${game.near.label}`;
+        if (promptEl.dataset.mode !== label) { promptEl.dataset.mode = label; promptEl.textContent = label; }
+      }
       promptEl.classList.toggle('coach', !fixing && document.body.classList.contains('coach-act'));
     } else promptEl.style.display = 'none';
   } else promptEl.style.display = 'none';
-
-  let zone = window.QuestI18n.current === 'id' ? 'Kawasan Kantor' : 'Business District';
-  for (const b of BUILDINGS) {
-    const d = Math.hypot(b.x * TILE + b.w * TILE / 2 - game.player.x, b.y * TILE + b.h * TILE - game.player.y);
-    if (d < 100) { zone = b.name; break; }
-  }
-  // Only touch the DOM when the text actually changes.
-  const talkBtn = document.getElementById('talk-btn');
-  if (talkBtn) {
-    const on = game.heal.has('deploy') && game.state === 'playing' && !!window.QuestChat;
-    if (talkBtn.hidden === on) talkBtn.hidden = !on;
-    const label = questText('hud.talk');
-    if (talkBtn.dataset.label !== label) { talkBtn.dataset.label = label; talkBtn.querySelector('.talk-label').textContent = label; talkBtn.setAttribute('aria-label', questText('mission.prompt.talk')); }
-  }
-  const zoneEl = document.getElementById('zone-name'), zoneLabel = document.getElementById('zone-label'), zl = questText('hud.zone');
-  if (zoneEl.textContent !== zone) zoneEl.textContent = zone;
-  if (zoneLabel.textContent !== zl) zoneLabel.textContent = zl;
 }
 
 
@@ -769,14 +864,6 @@ function openInfoModal() {
 function closeInfoModal() {
   game.state = 'playing';
   document.getElementById('info-modal').style.display = 'none';
-  // Tutup juga chatbox Crisp kalau lagi terbuka (skip ini kalau lagi mau buka chat)
-  if (window._suppressCrispHide) return;
-  try {
-    if (window.$crisp) {
-      window.$crisp.push(['do', 'chat:close']);
-      window.$crisp.push(['do', 'chat:hide']);
-    }
-  } catch (e) { /* no-op */ }
 }
 
 function renderInfoModal() {
@@ -814,89 +901,13 @@ function renderTitleScreen() {
   placeGreeterBubble();
   set('title-version', t('title.version'));
 
-  // Splash text — random pick from i18n splash array, rotates while on title
-  const splashEl = document.getElementById('title-splash');
-  if (splashEl) {
-    const splashes = t('title.splash');
-    if (Array.isArray(splashes) && splashes.length) {
-      // initial pick
-      let lastIdx = -1;
-      const pick = () => {
-        let i = Math.floor(Math.random() * splashes.length);
-        if (splashes.length > 1 && i === lastIdx) i = (i + 1) % splashes.length;
-        lastIdx = i;
-        splashEl.textContent = splashes[i];
-      };
-      pick();
-      // Rotate every 3.5s — only while title screen is visible
-      if (window._splashRotateId) clearInterval(window._splashRotateId);
-      window._splashRotateId = setInterval(() => {
-        const ts = document.getElementById('title-screen');
-        if (!ts || ts.classList.contains('hide')) return;
-        // Quick fade transition
-        splashEl.style.opacity = '0';
-        setTimeout(() => { pick(); splashEl.style.opacity = ''; }, 180);
-      }, 3500);
-    }
-  }
 
 }
-
-// ===== 3D Title parallax — tilt logo following cursor / device =====
-function setupTitle3D() {
-  const wrap = document.getElementById('title-3d-wrap');
-  const stage = document.querySelector('.title-stage');
-  if (!wrap || !stage) return;
-  let rafPending = false;
-  let targetRX = 0, targetRY = 0;
-  let curRX = 0, curRY = 0;
-
-  function applyTransform() {
-    rafPending = false;
-    // Ease toward target
-    curRX += (targetRX - curRX) * 0.12;
-    curRY += (targetRY - curRY) * 0.12;
-    wrap.style.transform = `rotateX(${curRX.toFixed(2)}deg) rotateY(${curRY.toFixed(2)}deg)`;
-    if (Math.abs(targetRX - curRX) > 0.05 || Math.abs(targetRY - curRY) > 0.05) {
-      rafPending = true;
-      requestAnimationFrame(applyTransform);
-    }
-  }
-  function schedule() {
-    if (!rafPending) { rafPending = true; requestAnimationFrame(applyTransform); }
-  }
-  function updateFromPointer(clientX, clientY) {
-    const r = stage.getBoundingClientRect();
-    const cx = r.left + r.width / 2;
-    const cy = r.top + r.height / 2;
-    const dx = (clientX - cx) / (r.width / 2);
-    const dy = (clientY - cy) / (r.height / 2);
-    targetRY = Math.max(-1, Math.min(1, dx)) * 12;
-    targetRX = -Math.max(-1, Math.min(1, dy)) * 8;
-    schedule();
-  }
-  document.addEventListener('mousemove', (e) => {
-    const titleEl = document.getElementById('title-screen');
-    if (!titleEl || titleEl.classList.contains('hide')) return;
-    updateFromPointer(e.clientX, e.clientY);
-  });
-  document.addEventListener('touchmove', (e) => {
-    const titleEl = document.getElementById('title-screen');
-    if (!titleEl || titleEl.classList.contains('hide')) return;
-    if (!e.touches[0]) return;
-    updateFromPointer(e.touches[0].clientX, e.touches[0].clientY);
-  }, { passive: true });
-  // Recenter when leaving
-  document.addEventListener('mouseleave', () => { targetRX = 0; targetRY = 0; schedule(); });
-}
-
-
 
 // ===== Input =====
 const MOVE_KEYS = ['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'];
-const keyTime = new Map(); // last keydown time per key, used to detect stuck keys
 function clearMovementKeys() {
-  for (const k of MOVE_KEYS) { game.keys.delete(k); keyTime.delete(k); }
+  for (const k of MOVE_KEYS) game.keys.delete(k);
 }
 window.addEventListener('keydown', e => {
   // Ignore typing in inputs (the Crisp chat box, for example).
@@ -909,7 +920,6 @@ window.addEventListener('keydown', e => {
   // another keyboard layout or an input method switched on.
   const byCode = { KeyE: 'e', KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', Space: ' ', Enter: 'enter', NumpadEnter: 'enter' }[e.code];
   const k = byCode || e.key.toLowerCase();
-  keyTime.set(k, Date.now());
   if (game.state === 'title') {
     // The bubble's own buttons handle Enter; before it appears, any key skips the walk.
     const bubble = document.getElementById('greeter-bubble');
