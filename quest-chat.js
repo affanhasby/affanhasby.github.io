@@ -15,9 +15,9 @@
   loader.src = 'https://client.crisp.chat/l.js'; loader.async = true;
   document.head.appendChild(loader);
 
-  // A note in Affan's Crisp inbox for every visit (once per page per browser session).
-  // Crisp adds the visitor's approximate location from their IP beside the
-  // conversation; the note adds what only the browser knows.
+  // A note in Affan's Crisp inbox for every visit (once per page per browser session):
+  // the approximate location from the visitor's IP (looked up with GeoJS, a free
+  // service with no key) plus what only the browser knows.
   (function noteVisit() {
     if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || navigator.webdriver) return;
     const page = document.body?.dataset.chat === 'instant' ? 'Resume' : 'Game (Career District)';
@@ -34,13 +34,26 @@
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '?';
     const off = -new Date().getTimezoneOffset() / 60;
     const local = new Date().toLocaleString('id-ID', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
-    const text = ['👀 Pengunjung baru · ' + page,
+    const lines = ['👀 Pengunjung baru · ' + page,
       '🕒 Zona waktu: ' + tz + ' (UTC' + (off >= 0 ? '+' : '') + off + ') · jam di sana ' + local,
       '🌐 Bahasa browser: ' + (navigator.languages || [navigator.language]).slice(0, 3).join(', '),
       '📱 Perangkat: ' + [device, os, browser].filter(Boolean).join(' · ') + ' · layar ' + screen.width + '×' + screen.height,
-      '🔗 Datang dari: ' + from,
-      '📍 Lokasi kira-kira (dari IP): lihat panel pengunjung di kanan.'].join('\n');
-    window.$crisp.push(['do', 'message:send', ['text', text]]);
+      '🔗 Datang dari: ' + from];
+    const send = place => window.$crisp.push(['do', 'message:send', ['text', [lines[0], place, ...lines.slice(1)].join('\n')]]);
+    const fallback = '📍 Lokasi kira-kira: tidak terbaca (lihat panel pengunjung Crisp)';
+    let sent = false;
+    const once = place => { if (!sent) { sent = true; send(place); } };
+    setTimeout(() => once(fallback), 4000);
+    fetch('https://get.geojs.io/v1/ip/geo.json', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(g => {
+        const where = [g.city, g.region, g.country].filter((v, i, a) => v && a.indexOf(v) === i).join(', ');
+        if (!where) return once(fallback);
+        const isp = g.organization_name ? ' · jaringan ' + String(g.organization_name).replace(/^AS\d+\s*/, '') : '';
+        const map = g.latitude && g.longitude ? '\n🗺️ Titik kira-kira: https://maps.google.com/?q=' + (+g.latitude).toFixed(2) + ',' + (+g.longitude).toFixed(2) : '';
+        once('📍 Lokasi kira-kira (dari IP): ' + where + isp + map);
+      })
+      .catch(() => once(fallback));
   })();
 
   const WAIT_MS = 3 * 60 * 1000;
@@ -381,19 +394,23 @@
       img.src = extra.img; img.alt = text;
       // A picture that fails to load falls back to its name.
       img.addEventListener('error', () => { item.classList.remove('pic'); body.textContent = text; }, { once: true });
-      img.addEventListener('load', () => { const log = part('.talk-log'); if (log) log.scrollTop = log.scrollHeight; }, { once: true });
+      img.addEventListener('load', () => { const log = part('.talk-log'); if (log) toNewest(log); }, { once: true });
       body.appendChild(img);
     } else body.textContent = text;
     item.append(name, body);
     const log = part('.talk-log');
-    log.appendChild(item);
-    while (log.children.length > 80) log.firstChild.remove();
-    log.scrollTop = log.scrollHeight;
+    if (newestFirst()) { log.prepend(item); while (log.children.length > 80) log.lastChild.remove(); }
+    else { log.appendChild(item); while (log.children.length > 80) log.firstChild.remove(); }
+    toNewest(log);
     fade(log);
     if (who === 'affan' && !extra.restored) window.GameAudio?.dialogTick?.();
   }
 
-  function fade(log) { log.classList.toggle('more', log.scrollTop > 4); }
+  function fade(log) { log.classList.toggle('more', !newestFirst() && log.scrollTop > 4); }
+  // The phone chat room (see fitKeyboard) lists the newest message first, right under
+  // the message box.
+  function newestFirst() { return !!session && session.el?.classList.contains('top'); }
+  function toNewest(log) { log.scrollTop = newestFirst() ? 0 : log.scrollHeight; }
 
   // Bubbles follow the characters' heads every frame.
   function tick() {
@@ -486,7 +503,10 @@
       return;
     }
     if (session.mode === 'room' && phone()) {
-      // The page behind the room can't scroll, so iOS has nothing to slide.
+      // The message box sits right under the header, where the keyboard never reaches,
+      // so iOS never slides the page; the newest message shows just below it.
+      session.el.classList.add('top');
+      // The page behind the room can't scroll either.
       fitKeyboard.locked = { y: window.scrollY };
       document.body.style.top = -fitKeyboard.locked.y + 'px'; root.classList.add('talk-lock');
       // Drags inside the room only scroll its message list.
@@ -500,7 +520,7 @@
       st.setProperty('--vv-h', vv.height + 'px');
       const was = session.el.classList.contains('kb');
       session.el.classList.toggle('kb', open);
-      if (open && !was) { const log = session.el.querySelector('.talk-room-log'); if (log) log.scrollTop = log.scrollHeight; }
+      if (open && !was) { const log = session.el.querySelector('.talk-room-log'); if (log) toNewest(log); }
     };
     // Wait for the keyboard to finish moving, then fit once.
     fitKeyboard.later = () => { clearTimeout(fitKeyboard.timer); fitKeyboard.timer = setTimeout(fitKeyboard.fit, 90); };
